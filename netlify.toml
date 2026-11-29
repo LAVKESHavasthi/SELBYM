@@ -1,5 +1,3 @@
 [build]
   publish = "."
-
-[functions]
-  directory = "."
+  functions = "netlify/functions"

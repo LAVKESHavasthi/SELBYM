@@ -19,7 +19,7 @@ window.CFG={
  gallery:[{src:"iskilee.png",cap:"ISKILEE"}],
  /* Paste your Flipkart product links (affiliate links work too). img is optional. */
  products:[
-  {t:"Face Light",p:"₹330",u:"https://fktr.in/yaZ52Ze",img:"",e:"face_light.jpeg"},
+  {t:"Face Light",p:"₹330",u:"https://fktr.in/yaZ52Ze",img:"face_light.jpeg",e:""},
   {t:"Gaming headset",p:"₹1,499",u:"https://www.flipkart.com/",img:"",e:"🎧"},
   {t:"Mobile gamepad",p:"₹799",u:"https://www.flipkart.com/",img:"",e:"🎮"},
   {t:"Mechanical keyboard",p:"₹2,199",u:"https://www.flipkart.com/",img:"",e:"⌨️"}]

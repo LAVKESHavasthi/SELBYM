@@ -9,8 +9,10 @@ $('.top').after(el('<div class="ad" style="max-width:970px;margin:14px auto"></d
 document.querySelectorAll('.rail').forEach(r=>r.innerHTML='<div class="ad"></div><div class="ad"></div>');
 document.body.append(el(`<footer><div class="ad" style="max-width:970px;margin:0 auto 20px"></div><div class="links">${C.social.map(s=>`<a href="${s.u}" target="_blank" rel="noopener">${s.n}</a>`).join('')}</div><div>© ${new Date().getFullYear()} ISKILEE. Some store links are affiliate links.</div></footer>`));
 document.body.append(el('<div class="anchor"><button aria-label="Close ad">Close</button><div class="ad"></div></div>'));
-$('.anchor button').onclick=()=>$('.anchor').remove();
-document.querySelectorAll('.ad').forEach(a=>{if(!a.offsetParent)return;a.insertAdjacentHTML('beforeend',`<ins class="adsbygoogle" style="display:block" data-ad-client="${C.adClient}" data-ad-slot="${C.adSlot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`);try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
+$('.anchor button').onclick=()=>$('.anchor')?.remove();
+const okSlot=/^\d{6,}$/.test(C.adSlot)&&!/^0+$/.test(C.adSlot);
+if(!okSlot)$('.anchor').remove();
+document.querySelectorAll('.ad').forEach(a=>{if(!okSlot){a.remove();return}if(!a.offsetParent)return;a.insertAdjacentHTML('beforeend',`<ins class="adsbygoogle" style="display:block" data-ad-client="${C.adClient}" data-ad-slot="${C.adSlot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`);try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
 /* home */
 if(page==='home'){
  $('#social').innerHTML=C.social.map(s=>`<a class="card" href="${s.u}" target="_blank" rel="noopener"><span class="em">${s.e}</span><b>${s.n}</b><span>${s.d}</span></a>`).join('');
@@ -36,7 +38,7 @@ if(page==='challenge'){
   const b=$('button',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
   let bat='';try{const x=await navigator.getBattery();bat=Math.round(x.level*100)+'%'+(x.charging?' (charging)':'')}catch(_){}
   const n=navigator,t=['🎮 <b>New ISKILEE challenge entry</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(f.yt.value)}`,f.note.value?`💬 <b>Note:</b> ${esc(f.note.value)}`:'',`🕒 <b>Time (IST):</b> ${new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`,`🌐 <b>Page:</b> ${location.href}`,`🌍 <b>Timezone/Lang:</b> ${Intl.DateTimeFormat().resolvedOptions().timeZone} / ${n.language}`,`🖥️ <b>Device:</b> ${esc(n.platform)} | screen ${screen.width}×${screen.height} | window ${innerWidth}×${innerHeight}`,bat?`🔋 <b>Battery:</b> ${bat}`:'',`🧭 <b>User-Agent:</b> ${esc(n.userAgent)}`].filter(Boolean).join('\n\n');
-  const r=await Promise.allSettled(C.endpoints.map(u=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})}).then(async x=>{if(!x.ok)throw new Error(u.split('/').pop()+': '+(await x.text()).slice(0,140))})));
+  const r=await Promise.allSettled(C.bots.map(b=>fetch(C.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,bot:b})}).then(async x=>{if(!x.ok)throw new Error((await x.text()).slice(0,160))})));
   r.forEach(x=>{if(x.status==='rejected')console.warn(x.reason)});if(r.some(x=>x.status==='fulfilled')){localStorage.setItem('isk_last',Date.now());f.reset();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}
   else{m.className='msg err';m.textContent='Could not send. '+r.map(x=>x.reason&&x.reason.message||'network error').join(' | ')}
   b.disabled=false};

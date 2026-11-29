@@ -1,13 +1,13 @@
 ISKILEE static website - setup
 
-1. Deploy: drag this whole folder to Netlify (Sites > Add new site > Deploy manually). Telegram needs Netlify Functions, so use Netlify (same as your old site).
-2. Netlify > Site settings > Environment variables, add:
-   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID      (Telegram 1: /.netlify/functions/sendtelegram)
-   TELEGRAM_BOT_TOKEN_2, TELEGRAM_CHAT_ID_2  (Telegram 2: /.netlify/functions/sendtelegram2)
-   Then redeploy. Keep tokens out of the HTML; they live only in Netlify.
-3. AdSense: create display ad units in AdSense and paste the slot ID in config.js (adSlot). Publisher ID, ads.txt and the script are already set.
-4. Google Search Console: paste the verification meta tag in the marked comment inside each page head (or verify via DNS/HTML file).
-5. Edit config.js for links, journey text, gallery photos and Flipkart products. Put photos in the main folder, next to index.html.
-6. Layout: every site file is in the main folder. Only the two Telegram functions are inside netlify/functions/ (Netlify requires this).
-7. Test Telegram: after deploy, open https://YOURSITE/.netlify/functions/sendtelegram (and sendtelegram2). You should see token_set:true and chat_id_set:true. If you get 404, functions were not deployed (use Git deploy or Netlify CLI: netlify deploy --prod).
-8. Each bot must have received /start from you (or be added to the group/channel as admin) before it can message that chat ID.
+Layout: all site files are in the main folder. Only netlify/functions/sendtelegram.js is in a subfolder (Netlify needs that).
+
+1. Deploy with Git (GitHub -> Netlify) or Netlify CLI (netlify deploy --prod). Plain drag-and-drop of a folder does not deploy functions.
+2. Telegram uses your OLD Netlify environment variables, nothing new to add:
+   TG_BOT_TOKEN, TG_CHAT_ID   (activity bot)
+   ORDER_BOT,   ORDER_ID      (order bot)
+   The challenge form sends every entry to both bots. If you deploy to the same Netlify site, they are already set.
+3. Test: open https://YOURSITE/.netlify/functions/sendtelegram -> should show activity_bot_ready:true and order_bot_ready:true.
+4. AdSense: ads.txt, publisher meta and script are set. Auto ads work after you turn them on for the site in AdSense (Ads > By site). For ad boxes inside the pages, create a Display ad unit and paste its slot ID in config.js (adSlot). While adSlot is empty, the manual ad boxes stay hidden.
+5. Google Search Console: paste the verification meta tag in the marked comment in each page head.
+6. Edit config.js for links, journey text, gallery photos and Flipkart products.

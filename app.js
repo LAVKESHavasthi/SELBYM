@@ -36,9 +36,9 @@ if(page==='challenge'){
   const b=$('button',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
   let bat='';try{const x=await navigator.getBattery();bat=Math.round(x.level*100)+'%'+(x.charging?' (charging)':'')}catch(_){}
   const n=navigator,t=['🎮 <b>New ISKILEE challenge entry</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(f.yt.value)}`,f.note.value?`💬 <b>Note:</b> ${esc(f.note.value)}`:'',`🕒 <b>Time (IST):</b> ${new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`,`🌐 <b>Page:</b> ${location.href}`,`🌍 <b>Timezone/Lang:</b> ${Intl.DateTimeFormat().resolvedOptions().timeZone} / ${n.language}`,`🖥️ <b>Device:</b> ${esc(n.platform)} | screen ${screen.width}×${screen.height} | window ${innerWidth}×${innerHeight}`,bat?`🔋 <b>Battery:</b> ${bat}`:'',`🧭 <b>User-Agent:</b> ${esc(n.userAgent)}`].filter(Boolean).join('\n\n');
-  const r=await Promise.allSettled(C.endpoints.map(u=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})}).then(x=>{if(!x.ok)throw 0})));
-  if(r.some(x=>x.status==='fulfilled')){localStorage.setItem('isk_last',Date.now());f.reset();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}
-  else{m.className='msg err';m.textContent='Could not send. Check your connection and try again.'}
+  const r=await Promise.allSettled(C.endpoints.map(u=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})}).then(async x=>{if(!x.ok)throw new Error(u.split('/').pop()+': '+(await x.text()).slice(0,140))})));
+  r.forEach(x=>{if(x.status==='rejected')console.warn(x.reason)});if(r.some(x=>x.status==='fulfilled')){localStorage.setItem('isk_last',Date.now());f.reset();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}
+  else{m.className='msg err';m.textContent='Could not send. '+r.map(x=>x.reason&&x.reason.message||'network error').join(' | ')}
   b.disabled=false};
 }
 /* spin wheel */

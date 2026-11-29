@@ -1,49 +1,13 @@
-exports.handler = async (event) => {
-  try {
-    const body = JSON.parse(event.body || "{}");
-    const text = body.text || "";
-
-    // ---- ENV TOKENS ----
-    const USER_BOT_TOKEN = process.env.TG_BOT_TOKEN;
-    const USER_CHAT_ID   = process.env.TG_CHAT_ID;
-
-    const ORDER_BOT_TOKEN = process.env.ORDER_BOT;
-    const ORDER_CHAT_ID   = process.env.ORDER_ID;
-
-    // ---- Decide which bot to use ----
-    let botToken, chatId;
-
-    if (text.includes("Activity Notification")) {
-      // USER ACTIVITY BOT
-      botToken = USER_BOT_TOKEN;
-      chatId = USER_CHAT_ID;
-    } else {
-      // LOGIN / ORDER BOT
-      botToken = ORDER_BOT_TOKEN;
-      chatId = ORDER_CHAT_ID;
-    }
-
-    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: text,
-        parse_mode: "HTML"
-      })
-    });
-
-    const data = await res.json();
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ ok: true, result: data })
-    };
-  } catch (err) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ ok: false, error: err.message })
-    };
-  }
+/* Netlify function: forwards text to a Telegram bot. Set env vars in Netlify > Site settings > Environment variables. */
+exports.handler=async e=>{
+ if(e.httpMethod!=='POST')return{statusCode:405,body:'POST only'};
+ const token=process.env.TELEGRAM_BOT_TOKEN,chat=process.env.TELEGRAM_CHAT_ID;
+ if(!token||!chat)return{statusCode:500,body:'Missing environment variables'};
+ try{
+  const {text}=JSON.parse(e.body||'{}');
+  const ip=e.headers['x-nf-client-connection-ip']||'';
+  const msg=String(text||'').slice(0,3800)+(ip?`\n\n📍 <b>IP:</b> ${ip}`:'');
+  const r=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:msg,parse_mode:'HTML'})});
+  return{statusCode:r.ok?200:502,body:r.ok?'ok':'telegram error'};
+ }catch(err){return{statusCode:500,body:'error'}}
 };

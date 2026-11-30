@@ -15,7 +15,10 @@ const save=()=>{try{const t=today();if(!S.seen||t>S.seen)S.seen=t;Object.keys(S.
 const today=()=>{const t=istKey();return S.seen&&t<S.seen?S.seen:t};
 const streakNow=()=>{if(!S.last)return 0;const g=dayDiff(S.last,today());return g<=1?S.streak:0};
 const checked=()=>S.last===today();
-const MKEYS=['quiz','read','live','visits','game'];
+const todayKey=()=>String((C.daily&&C.daily.key)||'').trim();
+const MKEYS=['quiz','read','live','visits','game'].concat(todayKey()?['key']:[]);
+const keyOk=v=>{const k=todayKey();return !!k&&String(v).trim()===k};
+const submitKey=v=>{if(!todayKey())return'off';if(dayRec().key)return'done';if(!keyOk(v))return'bad';mission('key',10,'today key');return'ok'};
 const missionsLeft=()=>{const r=dayRec();return MKEYS.filter(k=>!r[k])};
 const missionsDone=()=>missionsLeft().length===0;
 const dayRec=()=>S.days[today()]=S.days[today()]||{};
@@ -44,7 +47,7 @@ function askProf(force){if($('#profD'))return;const d=document.createElement('di
  d.onclick=e=>{let a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a==='save'){const n=$('[name=pn]',d).value.trim().slice(0,40),y=ytNorm($('[name=py]',d).value).slice(0,60);if(n||y){S.prof={n,y};save();fill(true);toast('Profile saved')}else a='skip'}if(a==='skip')skip();d.close();d.remove()};
  d.addEventListener('cancel',()=>{skip();d.remove()});d.showModal()}
 fill();if(!S.prof&&!(S.skip&&dayDiff(S.skip,today())<3)&&page!=='404')setTimeout(()=>askProf(),1500);
-window.ISK={missionsDone,missionsLeft,MKEYS,askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
+window.ISK={submitKey,todayKey,missionsDone,missionsLeft,MKEYS,askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
 
 /* ===== ads: fill each box with your AdSense unit (Auto ads also run via the page script) ===== */
 const okId=v=>/^\d{6,}$/.test(v||'')&&!/^0+$/.test(v);
@@ -97,9 +100,11 @@ if(page==='home'){
 /* ===== gallery ===== */
 if(page==='gallery'){
  const g=$('#gal'),d=$('#lb'),G=C.gallery||[];let cur=0;
- const px=u=>'/.netlify/functions/download?inline=1&u='+encodeURIComponent(u);
+ /* Image loading: the host blocks direct (hotlinked) loading, so try our own proxy first (it sends the right Referer), then direct, then a placeholder. */
+ const px=u=>'/.netlify/functions/download?i=1&u='+encodeURIComponent(u);
+ const chain=(...us)=>{const o=[];us.filter(Boolean).forEach(u=>{if(/^https?:/.test(u))o.push(px(u));o.push(u)});return[...new Set(o)]};
  const host=p=>p.by||(p.page?new URL(p.page).hostname:'');
- g.innerHTML=G.map((p,i)=>`<figure class="gc"><button class="gimg" type="button" data-i="${i}" aria-label="Open ${esc(p.cap)}"><img src="${esc(p.local?p.src:px(p.th||p.src))}" data-d="${esc(p.th||p.src)}" alt="${esc(p.cap)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="gbadge">HD</span></button><figcaption><b>${esc(p.cap)}</b>${p.page?`<span class="gby">Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a></span>`:'<span class="gby">Source: ISKILEE</span>'}<span class="gact"><button class="btn sm" type="button" data-dl="${i}">⬇ Download</button>${p.page?`<a class="btn alt sm" href="${esc(p.page)}" target="_blank" rel="noopener nofollow">Source page</a>`:''}</span></figcaption></figure>`).join('');
+ g.innerHTML=G.map((p,i)=>`<figure class="gc"><button class="gimg" type="button" data-i="${i}" aria-label="Open ${esc(p.cap)}"><img src="${esc(chain(p.th,p.src)[0])}" data-c="${esc(JSON.stringify(chain(p.th,p.src)))}" data-n="0" alt="${esc(p.cap)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="gbadge">HD</span></button><figcaption><b>${esc(p.cap)}</b>${p.page?`<span class="gby">Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a></span>`:'<span class="gby">Source: ISKILEE</span>'}<span class="gact"><button class="btn sm" type="button" data-dl="${i}">⬇ Download</button>${p.page?`<a class="btn alt sm" href="${esc(p.page)}" target="_blank" rel="noopener nofollow">Source page</a>`:''}</span></figcaption></figure>`).join('');
  const nm=p=>(p.cap||'free-fire').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  const save=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Download started')};
  async function dl(p,btn){const name='iskilee-free-fire-'+nm(p),old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Downloading...'}
@@ -109,13 +114,13 @@ if(page==='gallery'){
    for(const t of tries){try{const r=await t();if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();save(b,name+(b.type.includes('png')?'.png':b.type.includes('webp')?'.webp':'.jpg'));return}}catch(_){}}
    window.open(p.src,'_blank','noopener');toast('Opened in a new tab. Long-press or right-click the image to save it.');
   }finally{if(btn){btn.disabled=false;btn.textContent=old}}}
- const show=i=>{cur=(i+G.length)%G.length;const p=G[cur],im=$('img',d);im.classList.remove('bad');im.dataset.d=p.src;im.dataset.s='';im.src=p.local?p.src:px(p.src);im.alt=p.cap;$('.lbcap',d).textContent=p.cap;
+ const show=i=>{cur=(i+G.length)%G.length;const p=G[cur],im=$('img',d);im.classList.remove('bad');const c=chain(p.src,p.th);im.dataset.c=JSON.stringify(c);im.dataset.n='0';im.src=c[0];im.alt=p.cap;$('.lbcap',d).textContent=p.cap;
   $('.lbby',d).innerHTML=p.page?`Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a> · Free Fire © Garena`:'Source: ISKILEE';$('.lbsrc',d).hidden=!p.page;if(p.page)$('.lbsrc',d).href=p.page;$('.lbn',d).textContent=(cur+1)+' / '+G.length};
  g.onclick=e=>{const b=e.target.closest('[data-dl]');if(b){dl(G[+b.dataset.dl],b);return}const o=e.target.closest('.gimg');if(o){show(+o.dataset.i);d.showModal()}};
  $('.lbdl',d).onclick=e=>dl(G[cur],e.currentTarget);$('.lbprev',d).onclick=()=>show(cur-1);$('.lbnext',d).onclick=()=>show(cur+1);$('.lbx',d).onclick=()=>d.close();
  d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
  /* if a picture cannot load (blocked or offline) show a tidy placeholder instead of a broken icon */
- document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&(t.closest('.gimg')||t.closest('#lb'))&&!t.classList.contains('bad')){if(t.dataset.d&&t.dataset.s!=='1'){t.dataset.s='1';t.removeAttribute('referrerpolicy');t.src=t.dataset.d;return}t.classList.add('bad');t.removeAttribute('srcset');t.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34205f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="150" font-size="64" text-anchor="middle">🎮</text><text x="200" y="215" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">Preview unavailable</text><text x="200" y="245" font-size="16" fill="#fff" text-anchor="middle" font-family="sans-serif">Open the source page</text></svg>')}},true);
+ document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&(t.closest('.gimg')||t.closest('#lb'))&&!t.classList.contains('bad')){let c=[];try{c=JSON.parse(t.dataset.c||'[]')}catch(_){}const n=+t.dataset.n+1;if(c[n]){t.dataset.n=n;t.src=c[n];return}t.classList.add('bad');t.removeAttribute('srcset');t.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34205f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="150" font-size="64" text-anchor="middle">🎮</text><text x="200" y="215" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">Preview unavailable</text><text x="200" y="245" font-size="16" fill="#fff" text-anchor="middle" font-family="sans-serif">Open the source page</text></svg>')}},true);
 }
 
 /* ===== store ===== */

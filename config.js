@@ -34,7 +34,9 @@ window.CFG={
   /* Redeem codes. Add only codes you have checked yourself. c = code, d = date added (YYYY-MM-DD), n = what it gives.
      Codes added in the last 3 days are shown. Example (remove the slashes to use):
      {c:"YOURCODEHERE",d:"2026-12-01",n:"Reward name"}, */
-  codes:[]
+  codes:[],
+  /* TODAY KEY (5 digits): say it on the 9-11:30 PM live stream. Change it every day. Leave "" to hide the Today Key mission. */
+  key:"64924"
  },
 
  /* ---- Hall of Fame: paste the best streak cards you receive on Telegram ---- */

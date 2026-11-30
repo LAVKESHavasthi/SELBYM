@@ -44,3 +44,8 @@ Gallery: 26 Free Fire HD images with source link on every picture, lightbox with
   netlify/functions/download.js makes the Download button save the file (allow-listed to wallpapers.com/images/ only). Deploy with GitHub/Netlify CLI like the Telegram function.
   4K versions: open each picture's Source page. wallpapers.com offers larger sizes there (higher sizes may need their Premium).
 After editing config.js or posts.js run: node build.js
+
+--- v9 CHANGES ---
+Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). Change it every day in config.js -> daily.key (leave "" to hide the mission). Today's key: 64924.
+   Saved streaks, points and coins are untouched (the mission only adds a new daily item; it is required for the check-in like the other missions).
+Gallery fix: pictures are now loaded through /.netlify/functions/download?i=1 (sends the right Referer), then directly, then a placeholder. Deploy with GitHub/Netlify CLI so the function goes live.

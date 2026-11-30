@@ -1,9 +1,11 @@
 (()=>{
 const I=window.ISK,C=I.C,$=I.$,esc=I.esc,S=I.S;
-const MISSIONS=[['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['visits','Open the website 5 times, 2 minutes each','+15',''],['game','Play a game and finish a run','+10','games.html'],['checkin','Check in for today (unlocks after all missions)','+10','']];
+const MISSIONS=[['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['visits','Open the website 5 times, 2 minutes each','+15',''],['game','Play a game and finish a run','+10','games.html'],['key','Today Key: check today 9-11:30 PM live streaming and get your key','+10','KEY'],['checkin','Check in for today (unlocks after all missions)','+10','']];
 const shareText=()=>{const n=I.streakNow();return(n?`I'm on a ${n}-day streak on ISKILEE! 🔥 Can you beat it?`:'Join me on ISKILEE for daily Free Fire rewards, guides and live streams!')+' '+location.origin+'/daily.html'};
 
+let keyDraft='';
 function render(){
+ const ae=document.activeElement,hadFocus=ae&&ae.id==='keyIn';
  const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();MISSIONS[3][1]='Open the website 5 times, 2 minutes each ('+(dr.vis||0)+'/5)';gift();
  $('#sNum').textContent=n;$('#bNum').textContent=Math.max(S.best,n);$('#pNum').textContent=p;$('#rName').textContent=r.name;
  $('#rBar').style.width=(r.next?Math.round((p-r.floor)/(r.need-r.floor)*100):100)+'%';
@@ -14,7 +16,11 @@ function render(){
  if(!I.checked()){const m=$('#ciMsg');m.className='msg';m.textContent=left?`Missions done: ${I.MKEYS.length-left}/${I.MKEYS.length}. Complete all of them to unlock your daily check-in.`:'All missions done! Check in now to keep your streak.'}
  $('#shWa').href='https://wa.me/?text='+encodeURIComponent(shareText());
  $('#shTg').href='https://t.me/share/url?url='+encodeURIComponent(location.origin+'/daily.html')+'&text='+encodeURIComponent(shareText().replace(location.origin+'/daily.html','').trim());
- $('#missions').innerHTML=MISSIONS.map(m=>{const ok=dr[m[0]],t=m[3]&&!ok?`<a href="${m[3]}"${m[3].startsWith('http')?' data-mission="live" target="_blank" rel="noopener"':''}>${m[1]}</a>`:m[1];return`<li class="${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><span>${t}</span><em>${m[2]}</em></li>`}).join('');
+ $('#missions').innerHTML=MISSIONS.filter(m=>m[0]!=='key'||I.todayKey()).map(m=>{const ok=dr[m[0]];
+  if(m[0]==='key'&&!ok)return`<li><span class="ck"></span><span>${m[1]} <a href="https://youtube.com/@iskilee" data-mission="live" target="_blank" rel="noopener">(open stream)</a><form class="keyf" id="keyF" autocomplete="off"><input id="keyIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="5-digit key" aria-label="Today key" value="${esc(keyDraft)}"><button class="btn sm" type="submit">Submit</button></form><small class="keym" id="keyM" role="status"></small></span><em>${m[2]}</em></li>`;
+  const t=m[3]&&m[3]!=='KEY'&&!ok?`<a href="${m[3]}"${m[3].startsWith('http')?' data-mission="live" target="_blank" rel="noopener"':''}>${m[1]}</a>`:m[1];return`<li class="${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><span>${t}</span><em>${m[2]}</em></li>`}).join('');
+ const kf=$('#keyF');if(kf){const ki=$('#keyIn');ki.oninput=()=>{ki.value=ki.value.replace(/\D/g,'').slice(0,5);keyDraft=ki.value};if(hadFocus)ki.focus();
+  kf.onsubmit=e=>{e.preventDefault();const r=I.submitKey(ki.value),m=$('#keyM');if(r==='bad'){m.textContent='Wrong key. Watch the live stream (9-11:30 PM IST) and try again.';m.className='keym bad';ki.select()}else if(r==='ok')keyDraft=''}}
  $('#perk').textContent=(C.daily&&C.daily.perk)||'';
 }
 $('#btnCheck').onclick=()=>{const r=I.checkin();if(!r){render();return}const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus). 🎁 Gift unlocked, see below!':'. Come back tomorrow to keep the streak.'}`;I.toast('🔥 Day '+r.streak);render();if(r.bonus)$('#gift').scrollIntoView({behavior:'smooth',block:'center'})};

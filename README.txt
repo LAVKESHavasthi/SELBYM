@@ -28,3 +28,19 @@ STORE: products whose link is only flipkart.com are hidden. Put real affiliate l
   face_light.jpeg was not in the zip; an emoji shows until you add the file.
 
 After deploy: submit /sitemap.xml in Google Search Console.
+
+--- v7 CHANGES ---
+Profile pop-up (name + YouTube, optional, auto-fills forms) | streak 1-7 then resets on day 8 | day 7 = gift code + Apply for gift (Telegram)
+Daily mission: open site 5 times x 2 minutes (progress bar bottom-left) | Spin: Players, Chances, Rupees, Diamonds, Squad, Duo
+Tools: 58 name designs | New Games page (Iskilee Dash, Headshot Rush) with coins, high score, share
+Gift code is in config.js (daily.giftCode). Optional: set Netlify env ALLOWED_ORIGIN to your domain to block outside spam to the Telegram function.
+After editing config.js or posts.js run:  node build.js
+
+--- v8 CHANGES ---
+Daily Zone: the daily check-in (streak) unlocks only after ALL 5 missions are done (quiz, guide, stream, 5 visits, one game). Enforced in app.js checkin(), not only on the button.
+Games: 19 big-screen 16:9 games (hi-DPI canvas, 120 Hz physics step, mouse/touch/keyboard, fullscreen (F), pause (P), sound toggle). Files: games.js (engine), games-a.js, games-b.js.
+Gallery: 26 Free Fire HD images with source link on every picture, lightbox with prev/next, Download button.
+  Images are linked from wallpapers.com (not copied). Add more in config.js -> gallery.
+  netlify/functions/download.js makes the Download button save the file (allow-listed to wallpapers.com/images/ only). Deploy with GitHub/Netlify CLI like the Telegram function.
+  4K versions: open each picture's Source page. wallpapers.com offers larger sizes there (higher sizes may need their Premium).
+After editing config.js or posts.js run: node build.js

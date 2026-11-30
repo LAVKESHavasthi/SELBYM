@@ -100,7 +100,7 @@ ${ad('inline')}
 
 /* ---------- DAILY ---------- */
 pages.push({file:'daily.html',page:'daily',title:'Daily Zone | Streak, quiz, codes and live alerts | ISKILEE',desc:'Your daily ISKILEE zone: check in to build a streak, answer the question of the day, see checked codes and room details, and get live stream alerts.',scripts:['quiz-data.js','daily.js'],
-body:`${head('Daily Zone','Come back every day: check in, finish the missions, keep your streak and climb the ranks. Everything is saved on your own device.')}
+body:`${head('Daily Zone','Come back every day: finish all the missions first, then check in to keep your streak and climb the ranks. Everything is saved on your own device.')}
 <section class="two" id="checkin"><div class="panel"><div class="sline"><div><span class="lab">Current streak</span><div class="big"><span id="sNum">0</span><small> days</small></div></div><div><span class="lab">Best</span><div class="mid" id="bNum">0</div></div><div><span class="lab">Points</span><div class="mid" id="pNum">0</div></div></div>
 <div class="rank"><b id="rName">Rookie</b><div class="bar"><i id="rBar"></i></div><span class="note" id="rNext"></span></div>
 <div class="week" id="week" aria-label="Your 7 day streak"></div>
@@ -167,18 +167,21 @@ body:`${head('Lucky spin wheel','Pick a mode: players, spin chances, rupees, dia
 <div class="btns"><button class="btn" id="go" type="button">Spin</button><button class="btn alt" id="clr" type="button">Clear all</button><button class="btn alt" id="regen" type="button" hidden>New combos</button></div></div></section>
 <dialog id="res"><p>The winner is</p><div class="win" id="wn"></div><button class="btn">Close</button></dialog>${ad('inline')}
 <section class="panel"><h2>How the wheel picks fairly</h2><p>The winner is chosen with your browser's secure random number generator before the wheel starts to turn. The animation only shows the result, so every name has the same chance. Use it to choose who plays the next custom room, who answers a question on stream or who wins a small giveaway.</p></section>`});
-pages.push({file:'games.html',page:'games',title:'Free browser games: Iskilee Dash and Headshot Rush | ISKILEE',desc:'Play two free Iskilee games in your browser: collect Iskilee coins, beat your high score and share it with friends.',scripts:['games.js'],
-body:`${head('Games','Collect Iskilee coins, beat your high score and share it. Scores and coins are saved on your device.')}
-<section class="panel"><div class="sline"><div><span class="lab">Iskilee coins</span><div class="mid" id="gCoins">0</div></div><div><span class="lab">Dash best</span><div class="mid" id="gB1">0</div></div><div><span class="lab">Rush best</span><div class="mid" id="gB2">0</div></div></div>
-<div class="tabs" id="gTabs"><button data-g="dash" class="on">🏃 Iskilee Dash</button><button data-g="rush">🎯 Headshot Rush</button></div><p class="note" id="gHelp"></p>
-<div class="gwrap"><canvas id="gc" width="640" height="360" aria-label="Game screen"></canvas><div class="gov" id="gOv" hidden></div></div>
+pages.push({file:'games.html',page:'games',title:'19 free browser games: snake, 2048, racer, survivor and more | ISKILEE',desc:'Play 19 free full-screen browser games: Neon Snake, 2048 Squad, Arena Survivor, Lane Racer, Loot Slicer and more. Earn Iskilee coins, beat your high scores and share them.',scripts:['games.js','games-a.js','games-b.js'],
+body:`${head('Games','Big-screen browser games with smooth play on phone, tablet and PC. Earn Iskilee coins, beat your high score and share it. Everything is saved on your device.')}
+<section class="panel"><div class="sline"><div><span class="lab">Iskilee coins</span><div class="mid" id="gCoins">0</div></div><div><span class="lab" id="gBestL">Best</span><div class="mid" id="gBest">0</div></div><div><span class="lab">Games</span><div class="mid" id="gCount">0</div></div></div></section>
+<section class="panel gstage" id="gStage"><h2 id="gTitle">Game</h2><p class="note" id="gHelp"></p>
+<div class="gwrap" id="gWrap"><canvas id="gc" width="1920" height="1080" aria-label="Game screen"></canvas><div class="gtools"><button type="button" id="gPause" title="Pause" aria-label="Pause">⏸</button><button type="button" id="gSnd" title="Sound" aria-label="Sound">🔊</button><button type="button" id="gFs" title="Full screen (F)" aria-label="Full screen">⛶</button></div><div class="gov" id="gOv" hidden></div></div>
 <div class="btns"><button class="btn" id="gPlay" type="button">Play</button></div>
 <div class="share" id="gShare" hidden><span class="note">Share your score:</span><a class="btn alt sm" id="gWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn alt sm" id="gTg" target="_blank" rel="noopener">Telegram</a><button class="btn alt sm" id="gCp" type="button">Copy</button></div>
-<p class="note">Up to 300 coins can be earned per day. Coins and scores are stored only on your device.</p></section>${ad('inline')}`});
+<p class="note">Tip: press ⛶ (or F) for full screen. P pauses. Up to 300 coins can be earned per day. Coins and scores are stored only on your device. Finishing one run of any game also completes the daily "Play a game" mission.</p></section>${ad('inline')}
+<section><h2>Choose your game</h2><div class="ggrid" id="gGrid"></div></section>`});
 
-pages.push({file:'gallery.html',page:'gallery',title:'Gallery | ISKILEE',desc:'Photos and moments from the ISKILEE gaming channel.',
-body:`${head('Gallery','Tap a photo to see it bigger.')}<section><div class="gal" id="gal"></div></section>${ad('inline')}
-<dialog id="lb"><img src="" alt=""><p></p><button class="btn">Close</button></dialog>
+pages.push({file:'gallery.html',page:'gallery',title:'Free Fire HD wallpapers and image gallery | ISKILEE',desc:'25+ HD Free Fire character and scene images with source links and a one-tap download button.',
+body:`${head('Gallery','Free Fire HD images with the source link for every picture. Tap a picture to see it bigger, or use the Download button.')}<section><div class="gal" id="gal"></div></section>${ad('inline')}
+<dialog id="lb" class="lbd"><div class="lbtop"><span class="lbn"></span><button class="lbx" type="button" aria-label="Close">✕</button></div><img src="" alt="" referrerpolicy="no-referrer"><p class="lbcap"></p><p class="lbby note"></p>
+<div class="btns"><button class="btn lbprev" type="button" aria-label="Previous">◀</button><button class="btn lbdl" type="button">⬇ Download image</button><a class="btn alt lbsrc" target="_blank" rel="noopener nofollow">Source page (more sizes)</a><button class="btn lbnext" type="button" aria-label="Next">▶</button></div></dialog>
+<section class="panel"><h2>About these images</h2><p>Free Fire characters, art and logos belong to Garena (Free Fire is a trademark of its owner). The pictures here are hosted by the websites named under each image and are linked, not copied, so please follow each source's own terms and give credit if you reuse them. This is an independent fan website. For larger 4K versions, open the source page of the picture you like.</p></section>
 <section class="panel"><h2>Share your moment</h2><p>Have a screenshot of a great match from my stream? Send it through the <a href="contact.html">contact page</a> and it may be added here.</p></section>`});
 pages.push({file:'store.html',page:'store',title:'Store | ISKILEE',desc:'Gaming gear picked by ISKILEE, available on Flipkart.',
 body:`${head('Store','Gear I picked. Buying happens on Flipkart; I may earn a small commission at no extra cost to you.')}<section><div class="grid" id="prods"></div></section>${ad('inline')}

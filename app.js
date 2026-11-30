@@ -15,12 +15,15 @@ const save=()=>{try{const t=today();if(!S.seen||t>S.seen)S.seen=t;Object.keys(S.
 const today=()=>{const t=istKey();return S.seen&&t<S.seen?S.seen:t};
 const streakNow=()=>{if(!S.last)return 0;const g=dayDiff(S.last,today());return g<=1?S.streak:0};
 const checked=()=>S.last===today();
+const MKEYS=['quiz','read','live','visits','game'];
+const missionsLeft=()=>{const r=dayRec();return MKEYS.filter(k=>!r[k])};
+const missionsDone=()=>missionsLeft().length===0;
 const dayRec=()=>S.days[today()]=S.days[today()]||{};
 const RANKS=[['Rookie',0],['Bronze',100],['Silver',300],['Gold',700],['Platinum',1400],['Diamond',2500],['Heroic',4000],['Grandmaster',6500]];
 const rank=p=>{let i=0;RANKS.forEach((r,j)=>{if(p>=r[1])i=j});const n=RANKS[i+1];return{name:RANKS[i][0],floor:RANKS[i][1],next:n?n[0]:null,need:n?n[1]:null}};
 let toastT;const toast=t=>{const x=$('#toast');if(!x)return;x.textContent=t;x.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>x.classList.remove('show'),2600)};
-function chip(){const n=streakNow(),c=$('#streakChip');if(!c)return;$('#chipN').textContent=n;c.classList.toggle('hot',checked());$('#chipDot').hidden=checked();c.title=checked()?'Streak safe for today':'Check in to keep your streak'}
-function checkin(){if(checked())return null;const g=S.last?dayDiff(S.last,today()):9;S.streak=(g===1&&S.streak<7)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=today();let p=10,b=S.streak===7;if(b){p+=25;S.gift={d:today(),done:0}}S.pts+=p;dayRec().checkin=1;save();chip();return{streak:S.streak,pts:p,bonus:b}}
+function chip(){const n=streakNow(),c=$('#streakChip');if(!c)return;$('#chipN').textContent=n;c.classList.toggle('hot',checked());$('#chipDot').hidden=checked();c.title=checked()?'Streak safe for today':(missionsDone()?'Check in to keep your streak':'Finish all missions, then check in')}
+function checkin(){if(checked()||!missionsDone())return null;const g=S.last?dayDiff(S.last,today()):9;S.streak=(g===1&&S.streak<7)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=today();let p=10,b=S.streak===7;if(b){p+=25;S.gift={d:today(),done:0}}S.pts+=p;dayRec().checkin=1;save();chip();return{streak:S.streak,pts:p,bonus:b}}
 function mission(k,p,label){const r=dayRec();if(r[k])return false;r[k]=1;S.pts+=p;save();toast('+'+p+' points'+(label?' · '+label:''));window.dispatchEvent(new Event('isk:update'));return true}
 function tgText(lines){return lines.filter(Boolean).join('\n\n')}
 async function tg(text,bots,lock){
@@ -41,7 +44,7 @@ function askProf(force){if($('#profD'))return;const d=document.createElement('di
  d.onclick=e=>{let a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a==='save'){const n=$('[name=pn]',d).value.trim().slice(0,40),y=ytNorm($('[name=py]',d).value).slice(0,60);if(n||y){S.prof={n,y};save();fill(true);toast('Profile saved')}else a='skip'}if(a==='skip')skip();d.close();d.remove()};
  d.addEventListener('cancel',()=>{skip();d.remove()});d.showModal()}
 fill();if(!S.prof&&!(S.skip&&dayDiff(S.skip,today())<3)&&page!=='404')setTimeout(()=>askProf(),1500);
-window.ISK={askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
+window.ISK={missionsDone,missionsLeft,MKEYS,askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
 
 /* ===== ads: fill each box with your AdSense unit (Auto ads also run via the page script) ===== */
 const okId=v=>/^\d{6,}$/.test(v||'')&&!/^0+$/.test(v);
@@ -89,15 +92,31 @@ if(page==='home'){
  $('#social').innerHTML=C.social.map(s=>`<a class="card" style="--c:${s.c}" href="${esc(s.u)}" target="_blank" rel="noopener"><span class="ico ${s.k}">${ICON[s.k]||''}</span><b>${esc(s.n)}</b><span>${esc(s.d)}</span></a>`).join('');
  $('#journey').innerHTML=C.journey.map(j=>`<li><b>${esc(j.t)}</b><span>${esc(j.d)}</span></li>`).join('');
  $('#pages').innerHTML=[['daily.html','Daily Zone','Streak, quiz and rewards','🔥'],['blog.html','Blog','Guides for Free Fire players','📝'],['tools.html','Tools','Name maker, sensitivity, stats','🛠️'],['challenge.html','Challenge','Apply to play with me','🏆'],['spin.html','Lucky spin','Add names and spin','🎡'],['games.html','Games','Play and win coins','🎮'],['gallery.html','Gallery','Photos from the channel','🖼️'],['store.html','Store','Gaming gear on Flipkart','🛒']].map(l=>`<a class="card" href="${l[0]}"><span class="em">${l[3]}</span><b>${l[1]}</b><span>${l[2]}</span></a>`).join('');
- const h=$('#hStreak'),n=streakNow();if(n>0)h.textContent=checked()?`🔥 ${n}-day streak. Come back tomorrow to keep it.`:`Your ${n}-day streak is waiting. Check in now to keep it.`;
+ const h=$('#hStreak'),n=streakNow();if(n>0)h.textContent=checked()?`🔥 ${n}-day streak. Come back tomorrow to keep it.`:`Your ${n}-day streak is waiting. Finish today's missions, then check in.`;
 }
 /* ===== gallery ===== */
 if(page==='gallery'){
- const g=$('#gal'),d=$('#lb');
- g.innerHTML=C.gallery.map((p,i)=>`<button data-i="${i}" aria-label="Open ${esc(p.cap)}"><img src="${esc(p.src)}" alt="${esc(p.cap)}" loading="lazy"><span class="cap">${esc(p.cap)}</span></button>`).join('');
- g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=C.gallery[b.dataset.i];$('img',d).src=p.src;$('img',d).alt=p.cap;$('p',d).textContent=p.cap;d.showModal()};
- d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.close()};
+ const g=$('#gal'),d=$('#lb'),G=C.gallery||[];let cur=0;
+ const host=p=>p.by||(p.page?new URL(p.page).hostname:'');
+ g.innerHTML=G.map((p,i)=>`<figure class="gc"><button class="gimg" type="button" data-i="${i}" aria-label="Open ${esc(p.cap)}"><img src="${esc(p.th||p.src)}" alt="${esc(p.cap)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="gbadge">HD</span></button><figcaption><b>${esc(p.cap)}</b>${p.page?`<span class="gby">Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a></span>`:'<span class="gby">Source: ISKILEE</span>'}<span class="gact"><button class="btn sm" type="button" data-dl="${i}">⬇ Download</button>${p.page?`<a class="btn alt sm" href="${esc(p.page)}" target="_blank" rel="noopener nofollow">Source page</a>`:''}</span></figcaption></figure>`).join('');
+ const nm=p=>(p.cap||'free-fire').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const save=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Download started')};
+ async function dl(p,btn){const name='iskilee-free-fire-'+nm(p),old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Downloading...'}
+  try{
+   if(p.local){const r=await fetch(p.src);save(await r.blob(),name+'.png');return}
+   const tries=[()=>fetch('/.netlify/functions/download?n='+encodeURIComponent(name)+'&u='+encodeURIComponent(p.src)),()=>fetch(p.src,{mode:'cors',referrerPolicy:'no-referrer'})];
+   for(const t of tries){try{const r=await t();if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();save(b,name+(b.type.includes('png')?'.png':b.type.includes('webp')?'.webp':'.jpg'));return}}catch(_){}}
+   window.open(p.src,'_blank','noopener');toast('Opened in a new tab. Long-press or right-click the image to save it.');
+  }finally{if(btn){btn.disabled=false;btn.textContent=old}}}
+ const show=i=>{cur=(i+G.length)%G.length;const p=G[cur],im=$('img',d);im.classList.remove('bad');im.src=p.src;im.alt=p.cap;$('.lbcap',d).textContent=p.cap;
+  $('.lbby',d).innerHTML=p.page?`Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a> · Free Fire © Garena`:'Source: ISKILEE';$('.lbsrc',d).hidden=!p.page;if(p.page)$('.lbsrc',d).href=p.page;$('.lbn',d).textContent=(cur+1)+' / '+G.length};
+ g.onclick=e=>{const b=e.target.closest('[data-dl]');if(b){dl(G[+b.dataset.dl],b);return}const o=e.target.closest('.gimg');if(o){show(+o.dataset.i);d.showModal()}};
+ $('.lbdl',d).onclick=e=>dl(G[cur],e.currentTarget);$('.lbprev',d).onclick=()=>show(cur-1);$('.lbnext',d).onclick=()=>show(cur+1);$('.lbx',d).onclick=()=>d.close();
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+ /* if a picture cannot load (blocked or offline) show a tidy placeholder instead of a broken icon */
+ document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&(t.closest('.gimg')||t.closest('#lb'))&&!t.classList.contains('bad')){t.classList.add('bad');t.removeAttribute('srcset');t.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34205f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="150" font-size="64" text-anchor="middle">🎮</text><text x="200" y="215" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">Preview unavailable</text><text x="200" y="245" font-size="16" fill="#fff" text-anchor="middle" font-family="sans-serif">Open the source page</text></svg>')}},true);
 }
+
 /* ===== store ===== */
 if(page==='store'){
  const live=C.products.filter(p=>!/^https?:\/\/(www\.)?flipkart\.com\/?$/i.test(p.u||''));

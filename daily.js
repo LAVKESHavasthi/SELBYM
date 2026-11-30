@@ -1,22 +1,23 @@
 (()=>{
 const I=window.ISK,C=I.C,$=I.$,esc=I.esc,S=I.S;
-const MISSIONS=[['checkin','Check in for today','+10',''],['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['visits','Open the website 5 times, 2 minutes each','+15',''],['game','Play a game and finish a run','+10','games.html']];
+const MISSIONS=[['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['visits','Open the website 5 times, 2 minutes each','+15',''],['game','Play a game and finish a run','+10','games.html'],['checkin','Check in for today (unlocks after all missions)','+10','']];
 const shareText=()=>{const n=I.streakNow();return(n?`I'm on a ${n}-day streak on ISKILEE! 🔥 Can you beat it?`:'Join me on ISKILEE for daily Free Fire rewards, guides and live streams!')+' '+location.origin+'/daily.html'};
 
 function render(){
- const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();MISSIONS[4][1]='Open the website 5 times, 2 minutes each ('+(dr.vis||0)+'/5)';gift();
+ const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();MISSIONS[3][1]='Open the website 5 times, 2 minutes each ('+(dr.vis||0)+'/5)';gift();
  $('#sNum').textContent=n;$('#bNum').textContent=Math.max(S.best,n);$('#pNum').textContent=p;$('#rName').textContent=r.name;
  $('#rBar').style.width=(r.next?Math.round((p-r.floor)/(r.need-r.floor)*100):100)+'%';
  $('#rNext').textContent=r.next?`${r.need-p} points to ${r.next}`:'Top rank reached';
  const done=n===0?0:((n-1)%7)+1;
  $('#week').innerHTML=Array.from({length:7},(_,i)=>{const d=i+1,c=d<=done?'done':(d===done+1&&!I.checked()?'today':'');return`<div class="${c}" title="Day ${d}">${d===7?'🎁':d<=done?'✓':'D'+d}</div>`}).join('');
- const b=$('#btnCheck');b.disabled=I.checked();b.textContent=I.checked()?'Checked in today ✓':'Check in for today';
+ const b=$('#btnCheck'),left=I.missionsLeft().length;b.disabled=I.checked()||left>0;b.textContent=I.checked()?'Checked in today ✓':(left?`🔒 Finish ${left} more mission${left>1?'s':''} to check in`:'Check in for today');
+ if(!I.checked()){const m=$('#ciMsg');m.className='msg';m.textContent=left?`Missions done: ${I.MKEYS.length-left}/${I.MKEYS.length}. Complete all of them to unlock your daily check-in.`:'All missions done! Check in now to keep your streak.'}
  $('#shWa').href='https://wa.me/?text='+encodeURIComponent(shareText());
  $('#shTg').href='https://t.me/share/url?url='+encodeURIComponent(location.origin+'/daily.html')+'&text='+encodeURIComponent(shareText().replace(location.origin+'/daily.html','').trim());
  $('#missions').innerHTML=MISSIONS.map(m=>{const ok=dr[m[0]],t=m[3]&&!ok?`<a href="${m[3]}"${m[3].startsWith('http')?' data-mission="live" target="_blank" rel="noopener"':''}>${m[1]}</a>`:m[1];return`<li class="${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><span>${t}</span><em>${m[2]}</em></li>`}).join('');
  $('#perk').textContent=(C.daily&&C.daily.perk)||'';
 }
-$('#btnCheck').onclick=()=>{const r=I.checkin();if(!r)return;const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus). 🎁 Gift unlocked, see below!':'. Come back tomorrow to keep the streak.'}`;I.toast('🔥 Day '+r.streak);render();if(r.bonus)$('#gift').scrollIntoView({behavior:'smooth',block:'center'})};
+$('#btnCheck').onclick=()=>{const r=I.checkin();if(!r){render();return}const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus). 🎁 Gift unlocked, see below!':'. Come back tomorrow to keep the streak.'}`;I.toast('🔥 Day '+r.streak);render();if(r.bonus)$('#gift').scrollIntoView({behavior:'smooth',block:'center'})};
 $('#shCp').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(shareText()).then(()=>I.toast('Copied'),()=>I.toast('Copy failed'));
 window.addEventListener('isk:update',render);render();
 

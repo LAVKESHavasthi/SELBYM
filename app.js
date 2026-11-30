@@ -4,13 +4,15 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 C.social.forEach(s=>{const d=KEY[String(s.n).toLowerCase()];if(d){s.k=s.k||d[0];s.c=s.c||d[1]}});
 
 /* ===== state: streak, points, missions (saved on this device only) ===== */
-const SKEY='isk_v6',blank=()=>({streak:0,best:0,last:'',pts:0,days:{},quiz:{}});
+const SKEY='isk_v7',blank=()=>({streak:0,best:0,last:'',pts:0,days:{},quiz:{},coins:0,g:{},prof:null,skip:'',gift:null,seen:''});
 const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const istKey=()=>{const d=new Date(Date.now()+330*60000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+let OFF=0;const istKey=()=>{const d=new Date(Date.now()+OFF+330*60000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
 const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
-let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(_){S=blank()}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(_){}};
-const today=()=>dk(new Date());
+const H=s=>{let h=5381;for(const c of s+'iskx7')h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)},sig=s=>H([s.streak,s.best,s.last,s.pts,s.coins].join('|'));
+let S;try{const r=JSON.parse(localStorage.getItem(SKEY)||'null');S=blank();if(r){const m=Object.assign(blank(),r);if(r.h===sig(m))S=m}}catch(_){S=blank()}
+['streak','best','pts','coins'].forEach(k=>S[k]=Math.max(0,Math.min(1e7,+S[k]||0))|0);S.streak=Math.min(S.streak,7);if(typeof S.days!=='object'||!S.days)S.days={};if(!S.g||typeof S.g!=='object')S.g={};
+const save=()=>{try{const t=today();if(!S.seen||t>S.seen)S.seen=t;Object.keys(S.days).forEach(k=>{if(dayDiff(k,t)>14)delete S.days[k]});S.h=sig(S);localStorage.setItem(SKEY,JSON.stringify(S))}catch(_){}};
+const today=()=>{const t=istKey();return S.seen&&t<S.seen?S.seen:t};
 const streakNow=()=>{if(!S.last)return 0;const g=dayDiff(S.last,today());return g<=1?S.streak:0};
 const checked=()=>S.last===today();
 const dayRec=()=>S.days[today()]=S.days[today()]||{};
@@ -18,18 +20,28 @@ const RANKS=[['Rookie',0],['Bronze',100],['Silver',300],['Gold',700],['Platinum'
 const rank=p=>{let i=0;RANKS.forEach((r,j)=>{if(p>=r[1])i=j});const n=RANKS[i+1];return{name:RANKS[i][0],floor:RANKS[i][1],next:n?n[0]:null,need:n?n[1]:null}};
 let toastT;const toast=t=>{const x=$('#toast');if(!x)return;x.textContent=t;x.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>x.classList.remove('show'),2600)};
 function chip(){const n=streakNow(),c=$('#streakChip');if(!c)return;$('#chipN').textContent=n;c.classList.toggle('hot',checked());$('#chipDot').hidden=checked();c.title=checked()?'Streak safe for today':'Check in to keep your streak'}
-function checkin(){if(checked())return null;const g=S.last?dayDiff(S.last,today()):9;S.streak=g===1?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=today();let p=10;if(S.streak%7===0)p+=25;S.pts+=p;dayRec().checkin=1;save();chip();return{streak:S.streak,pts:p,bonus:S.streak%7===0}}
+function checkin(){if(checked())return null;const g=S.last?dayDiff(S.last,today()):9;S.streak=(g===1&&S.streak<7)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=today();let p=10,b=S.streak===7;if(b){p+=25;S.gift={d:today(),done:0}}S.pts+=p;dayRec().checkin=1;save();chip();return{streak:S.streak,pts:p,bonus:b}}
 function mission(k,p,label){const r=dayRec();if(r[k])return false;r[k]=1;S.pts+=p;save();toast('+'+p+' points'+(label?' · '+label:''));window.dispatchEvent(new Event('isk:update'));return true}
 function tgText(lines){return lines.filter(Boolean).join('\n\n')}
 async function tg(text,bots,lock){
- const k='isk_last_'+lock;if(Date.now()-(+localStorage.getItem(k)||0)<30000)return{ok:false,err:'Wait 30 seconds before sending again.'};
+ const k='isk_last_'+lock;let L0=0;try{L0=+localStorage.getItem(k)||0}catch(_){}if(Date.now()-L0<30000)return{ok:false,err:'Wait 30 seconds before sending again.'};
  const r=await Promise.allSettled(bots.map(b=>fetch(C.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,bot:b})}).then(async x=>{if(!x.ok)throw new Error((await x.text()).slice(0,160))})));
  r.forEach(x=>{if(x.status==='rejected')console.warn(x.reason)});
  if(r.some(x=>x.status==='fulfilled')){try{localStorage.setItem(k,Date.now())}catch(_){}return{ok:true}}
  return{ok:false,err:'Could not send. '+r.map(x=>x.reason&&x.reason.message||'network error').join(' | ')};
 }
 const now=()=>new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
-window.ISK={C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
+/* ===== optional profile popup (name + YouTube handle) ===== */
+const ytNorm=v=>{v=(v||'').trim();const m=v.match(/youtube\.com\/(@[\w.\-]+)/i);if(m)v=m[1];v=v.replace(/\s+/g,'');return v&&!v.startsWith('@')?'@'+v:v};
+function fill(force){const p=S.prof;if(!p)return;$$('input[name=nm]').forEach(i=>{if(p.n&&(force||!i.value))i.value=p.n});$$('input[name=yt]').forEach(i=>{if(p.y&&(force||!i.value))i.value=p.y})}
+function askProf(force){if($('#profD'))return;const d=document.createElement('dialog');d.id='profD';d.className='pdlg';
+ d.innerHTML='<h3>Welcome to ISKILEE 👋</h3><p class="note">Optional. Add your name and YouTube handle once and every form fills itself. Saved only on this device. You can edit it anytime from the Daily Zone.</p><label>Your name<input name="pn" maxlength="40" autocomplete="off"></label><label>YouTube handle<input name="py" maxlength="60" placeholder="@yourchannel" autocomplete="off"></label><div class="btns"><button class="btn" data-a="save" type="button">Save</button><button class="btn alt" data-a="skip" type="button">Skip</button></div>';
+ document.body.append(d);const p=S.prof||{};$('[name=pn]',d).value=p.n||'';$('[name=py]',d).value=p.y||'';
+ const skip=()=>{if(!S.prof){S.skip=today();save()}};
+ d.onclick=e=>{let a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a==='save'){const n=$('[name=pn]',d).value.trim().slice(0,40),y=ytNorm($('[name=py]',d).value).slice(0,60);if(n||y){S.prof={n,y};save();fill(true);toast('Profile saved')}else a='skip'}if(a==='skip')skip();d.close();d.remove()};
+ d.addEventListener('cancel',()=>{skip();d.remove()});d.showModal()}
+fill();if(!S.prof&&!(S.skip&&dayDiff(S.skip,today())<3)&&page!=='404')setTimeout(()=>askProf(),1500);
+window.ISK={askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
 
 /* ===== ads: fill each box with your AdSense unit (Auto ads also run via the page script) ===== */
 const okId=v=>/^\d{6,}$/.test(v||'')&&!/^0+$/.test(v);
@@ -56,6 +68,16 @@ if(!$('#anchorAd'))document.body.style.paddingBottom='0';
  tick();setInterval(tick,1000);
 })();
 chip();
+/* ===== server clock (stops device-clock cheating) + daily visit tracker: 5 visits x 2 minutes ===== */
+fetch(ROOT+'robots.txt',{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date'));if(d){OFF=d-Date.now();chip();window.dispatchEvent(new Event('isk:update'))}}).catch(()=>{});
+(function(){const N=5,T=120;let t=0,last=Date.now(),counted=false;const box=document.createElement('div');box.className='vis';box.innerHTML='<span></span><i><u></u></i>';document.body.append(box);
+ const fmt=s=>Math.floor(s/60)+':'+pad(Math.ceil(s)%60);
+ setInterval(()=>{const n=Date.now();if(!document.hidden&&n-last<2500)t+=(n-last)/1000;last=n;const r=dayRec(),v=r.vis||0;
+  if(!counted&&t>=T){counted=true;if(v<N){r.vis=v+1;save();toast('Visit '+r.vis+'/'+N+' counted');if(r.vis===N)mission('visits',15,'5 visits done');window.dispatchEvent(new Event('isk:update'))}}
+  const nv=r.vis||0;
+  if(nv>=N){box.querySelector('span').textContent='✅ 5 visits done today';box.querySelector('u').style.width='100%';if(!box.dataset.d){box.dataset.d=1;setTimeout(()=>box.remove(),6000)}return}
+  box.querySelector('span').textContent=counted?`✅ Visit ${nv}/${N} counted. Open again for the next`:`Visit ${nv+1}/${N} · ${fmt(Math.max(0,T-t))} left`;
+  box.querySelector('u').style.width=Math.min(100,t/T*100)+'%'},1000)})();
 document.addEventListener('click',e=>{
  const m=e.target.closest('[data-mission]');if(m&&m.dataset.mission==='live')mission('live',10,'stream opened');
  const c=e.target.closest('[data-copy]');if(c){navigator.clipboard&&navigator.clipboard.writeText(c.dataset.copy).then(()=>toast('Copied'),()=>toast('Copy failed'))}});
@@ -66,7 +88,7 @@ if(page==='blog'&&document.body.dataset.slug)setTimeout(()=>{if(!document.hidden
 if(page==='home'){
  $('#social').innerHTML=C.social.map(s=>`<a class="card" style="--c:${s.c}" href="${esc(s.u)}" target="_blank" rel="noopener"><span class="ico ${s.k}">${ICON[s.k]||''}</span><b>${esc(s.n)}</b><span>${esc(s.d)}</span></a>`).join('');
  $('#journey').innerHTML=C.journey.map(j=>`<li><b>${esc(j.t)}</b><span>${esc(j.d)}</span></li>`).join('');
- $('#pages').innerHTML=[['daily.html','Daily Zone','Streak, quiz and rewards','🔥'],['blog.html','Blog','Guides for Free Fire players','📝'],['tools.html','Tools','Name maker, sensitivity, stats','🛠️'],['challenge.html','Challenge','Apply to play with me','🏆'],['spin.html','Lucky spin','Add names and spin','🎡'],['gallery.html','Gallery','Photos from the channel','🖼️'],['store.html','Store','Gaming gear on Flipkart','🛒']].map(l=>`<a class="card" href="${l[0]}"><span class="em">${l[3]}</span><b>${l[1]}</b><span>${l[2]}</span></a>`).join('');
+ $('#pages').innerHTML=[['daily.html','Daily Zone','Streak, quiz and rewards','🔥'],['blog.html','Blog','Guides for Free Fire players','📝'],['tools.html','Tools','Name maker, sensitivity, stats','🛠️'],['challenge.html','Challenge','Apply to play with me','🏆'],['spin.html','Lucky spin','Add names and spin','🎡'],['games.html','Games','Play and win coins','🎮'],['gallery.html','Gallery','Photos from the channel','🖼️'],['store.html','Store','Gaming gear on Flipkart','🛒']].map(l=>`<a class="card" href="${l[0]}"><span class="em">${l[3]}</span><b>${l[1]}</b><span>${l[2]}</span></a>`).join('');
  const h=$('#hStreak'),n=streakNow();if(n>0)h.textContent=checked()?`🔥 ${n}-day streak. Come back tomorrow to keep it.`:`Your ${n}-day streak is waiting. Check in now to keep it.`;
 }
 /* ===== gallery ===== */
@@ -105,7 +127,8 @@ if(page==='contact'){
 }
 /* ===== spin wheel ===== */
 if(page==='spin'){
- const cv=$('#wheel'),x=cv.getContext('2d'),R=cv.width/2,list=[],cols=['#ff7a1a','#35b0ff','#ffd23f','#ff4d6d','#7be495','#b388ff','#ff9f1c','#2ec4b6','#f15bb5'];
+ const cv=$('#wheel'),x=cv.getContext('2d'),R=cv.width/2,players=[],cols=['#ff7a1a','#35b0ff','#ffd23f','#ff4d6d','#7be495','#b388ff','#ff9f1c','#2ec4b6','#f15bb5','#e9edc9','#9b5de5','#00bbf9'];
+ let list=players,mode='players',title='The winner is';
  const inp=$('#nm'),add=$('#add'),go=$('#go'),chips=$('#chips'),info=$('#info'),dlg=$('#res'),TAU=Math.PI*2;
  let rot=0,busy=false;
  const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296*n};
@@ -119,8 +142,8 @@ if(page==='spin'){
    x.save();x.translate(R,R);x.rotate(s+a/2);x.textAlign='right';x.fillStyle='#000';x.font=`700 ${n>6?24:30}px Rubik`;x.fillText(nm.length>12?nm.slice(0,11)+'…':nm,W-22,10);x.restore()})}
   x.save();x.beginPath();x.arc(R,R,46,0,TAU);x.fillStyle='#fff2dc';x.fill();x.clip();if(av.complete&&av.naturalWidth)x.drawImage(av,R-46,R-46,92,92);x.restore();x.beginPath();x.arc(R,R,46,0,TAU);x.lineWidth=6;x.stroke()}
  function ui(){const n=list.length;chips.innerHTML=list.map((s,i)=>`<span class="chip">${esc(s)}<button data-i="${i}" aria-label="Remove ${esc(s)}">×</button></span>`).join('');
-  go.disabled=busy||n<2;add.disabled=busy||n>=9;inp.disabled=busy||n>=9;
-  info.textContent=n>=9?'Maximum 9 names reached.':n<2?`Add ${2-n} more name${n===1?'':'s'} to start.`:`${n} names ready. You can add up to ${9-n} more.`;draw()}
+  go.disabled=busy||n<2;const pm=mode==='players';[$('label[for=nm]'),$('.row'),chips,$('#clr')].forEach(el=>el.hidden=!pm);$('#sq').hidden=!(mode==='squad'||mode==='duo');$('#regen').hidden=$('#sq').hidden;add.disabled=busy||n>=9;inp.disabled=busy||n>=9;
+  info.textContent=mode!=='players'?'Tap Spin. The result is picked with the secure random generator.':n>=9?'Maximum 9 names reached.':n<2?`Add ${2-n} more name${n===1?'':'s'} to start.`:`${n} names ready. You can add up to ${9-n} more.`;draw()}
  function addName(){const v=inp.value.trim();if(!v||list.length>=9||busy)return;list.push(v);inp.value='';ui();inp.focus()}
  add.onclick=addName;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addName()}};
  chips.onclick=e=>{const b=e.target.closest('button');if(b&&!busy){list.splice(b.dataset.i,1);ui()}};
@@ -129,8 +152,12 @@ if(page==='spin'){
   const w=Math.floor(rnd(n)),a=TAU/n,target=-Math.PI/2-(w+.5+(rnd(1)-.5)*.7)*a;
   const start=rot,delta=((target-start)%TAU+TAU)%TAU+TAU*(5+Math.floor(rnd(3))),t0=performance.now(),D=5000;
   (function step(t){const p=Math.min((t-t0)/D,1);rot=start+delta*(1-Math.pow(1-p,3));draw();
-   if(p<1)requestAnimationFrame(step);else{busy=false;ui();$('#wn').textContent=list[w];dlg.showModal();boom();mission('spin',5,'wheel spun')}})(t0)};
+   if(p<1)requestAnimationFrame(step);else{busy=false;ui();$('p',dlg).textContent=title;$('#wn').textContent=list[w];dlg.showModal();boom()}})(t0)};
  dlg.onclick=e=>{if(e.target===dlg||e.target.tagName==='BUTTON')dlg.close()};
+ const MD={chance:['Spins you get',['1','2','3','4']],rupee:['You win',[...Array(10).keys()].map(i=>'₹'+i)],dia:['Diamonds won',[0,5,10,15,20].map(v=>v+' 💎')],squad:['Your squad',null],duo:['Your duo',null]};
+ const combo=k=>{const N=Math.max(k+1,Math.min(12,+$('#sqN').value||8)),seen=new Set();let tr=0;while(seen.size<9&&tr++<300){const a=[];while(a.length<k){const v=1+Math.floor(rnd(N));if(!a.includes(v))a.push(v)}seen.add(a.sort((p,q)=>p-q).join(','))}return[...seen]};
+ function setMode(m){if(busy)return;mode=m;$$('#sTabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(m==='players'){list=players;title='The winner is'}else{const d=MD[m];title=d[0];list=d[1]||combo(m==='squad'?4:2)}ui()}
+ $('#sTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};$('#regen').onclick=()=>setMode(mode);$('#sqN').onchange=()=>setMode(mode);
  ui();
 }
 /* ===== install prompt + service worker + optional push (OneSignal) ===== */

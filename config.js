@@ -27,7 +27,8 @@ window.CFG={
  /* ---- Daily Zone: update this file once a day (2 minutes) ---- */
  daily:{
   /* What a 7-day streak earns. You decide, then keep your promise on stream. */
-  perk:"Reach a 7-day streak, submit your card to the Hall of Fame and get a shout-out on stream.",
+  perk:"Reach a 7-day streak to unlock a secret gift code and the Apply for gift form. The streak restarts on day 8.",
+  giftCode:"LOVE_U_ISKILEE_BHAI_🥰🤣",
   /* Today's custom room. Date is YYYY-MM-DD. It only shows on that day, so you never need to delete it. */
   room:{date:"",id:"",pass:"",note:"Room opens about 10 minutes before the stream."},
   /* Redeem codes. Add only codes you have checked yourself. c = code, d = date added (YYYY-MM-DD), n = what it gives.

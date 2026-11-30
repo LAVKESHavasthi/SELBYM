@@ -16,6 +16,10 @@ const SC={a:'ᴀ',b:'ʙ',c:'ᴄ',d:'ᴅ',e:'ᴇ',f:'ꜰ',g:'ɢ',h:'ʜ',i:'ɪ',j:
 const small=s=>[...s.toLowerCase()].map(c=>SC[c]||c).join('');
 const STYLES=[['Bold',bold],['Sans bold',sans],['Script bold',script],['Gothic bold',fraktur],['Double line',dbl],['Typewriter',mono],['Circled',circ],['Small caps',small],
  ['Royal',s=>'꧁'+bold(s)+'꧂'],['Fancy',s=>'༺'+script(s)+'༻'],['Boxed',s=>'【'+sans(s)+'】'],['Star',s=>'★彡'+bold(s)+'彡★'],['Tsu',s=>'ツ '+bold(s)],['Dots',s=>'•°'+script(s)+'°•'],['Brackets',s=>'『'+bold(s)+'』'],['Bolt',s=>'⚡'+bold(s)+'⚡'],['Sparkle',s=>'✧'+fraktur(s)+'✧'],['Corner',s=>'「'+small(s)+'」'],['Plain tag',s=>s.toUpperCase()+' ツ']];
+const fw=block(0xFF21,0xFF41,0xFF10),nc=s=>block(0x1F150,null,null)(s.toUpperCase()),sq=s=>block(0x1F130,null,null)(s.toUpperCase()),ns=s=>block(0x1F170,null,null)(s.toUpperCase()),cmb=ch=>s=>[...s].map(c=>c===' '?c:c+ch).join('');
+STYLES.push(['Wide',fw],['Dark circles',nc],['Squares',sq],['Dark squares',ns],['Strike',cmb('\u0336')],['Underline',cmb('\u0332')],['Slash',cmb('\u0338')]);
+const FN=[bold,sans,script,fraktur,dbl,mono,small,fw,nc,sq],DEC=[['꧁','꧂'],['༺','༻'],['【','】'],['★彡','彡★'],['ツ ',''],['•°','°•'],['『','』'],['⚡','⚡'],['✧','✧'],['「','」'],['🔥 ',' 🔥'],['👑 ',' 👑'],['☠ ',' ☠'],['♛ ',' ♛'],['✦ ',' ✦'],['☆ ',' ☆'],['♡ ',' ♡'],['⟦','⟧'],['《','》'],['✿ ',' ✿'],['❖ ',' ❖'],['⚔ ',' ⚔'],['🎯 ',' 🎯'],['💀 ',' 💀'],['▄︻デ',' ══━一'],['〄 ',' 〄'],['★ ',' ★'],['❥ ',''],['✪ ',' ✪'],['⫷','⫸'],['░▒▓','▓▒░'],['◥█▛ ',' ▜█◤']];
+DEC.forEach((d,i)=>STYLES.push(['Design '+(i+1),s=>d[0]+FN[i%FN.length](s)+d[1]]));
 const nmIn=$('#nmIn'),nmOut=$('#nmOut');
 function names(){const v=nmIn.value.trim()||'ISKILEE';nmOut.innerHTML=STYLES.map((s,i)=>{const t=s[1](v);return`<button type="button" data-i="${i}">${esc(t)}<small>${s[0]} · tap to copy</small></button>`}).join('')}
 nmIn.oninput=names;names();

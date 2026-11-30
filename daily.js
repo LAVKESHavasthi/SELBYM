@@ -1,10 +1,10 @@
 (()=>{
 const I=window.ISK,C=I.C,$=I.$,esc=I.esc,S=I.S;
-const MISSIONS=[['checkin','Check in for today','+10',''],['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['spin','Spin the lucky wheel','+5','spin.html']];
+const MISSIONS=[['checkin','Check in for today','+10',''],['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['visits','Open the website 5 times, 2 minutes each','+15',''],['game','Play a game and finish a run','+10','games.html']];
 const shareText=()=>{const n=I.streakNow();return(n?`I'm on a ${n}-day streak on ISKILEE! 🔥 Can you beat it?`:'Join me on ISKILEE for daily Free Fire rewards, guides and live streams!')+' '+location.origin+'/daily.html'};
 
 function render(){
- const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();
+ const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();MISSIONS[4][1]='Open the website 5 times, 2 minutes each ('+(dr.vis||0)+'/5)';gift();
  $('#sNum').textContent=n;$('#bNum').textContent=Math.max(S.best,n);$('#pNum').textContent=p;$('#rName').textContent=r.name;
  $('#rBar').style.width=(r.next?Math.round((p-r.floor)/(r.need-r.floor)*100):100)+'%';
  $('#rNext').textContent=r.next?`${r.need-p} points to ${r.next}`:'Top rank reached';
@@ -16,7 +16,7 @@ function render(){
  $('#missions').innerHTML=MISSIONS.map(m=>{const ok=dr[m[0]],t=m[3]&&!ok?`<a href="${m[3]}"${m[3].startsWith('http')?' data-mission="live" target="_blank" rel="noopener"':''}>${m[1]}</a>`:m[1];return`<li class="${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><span>${t}</span><em>${m[2]}</em></li>`}).join('');
  $('#perk').textContent=(C.daily&&C.daily.perk)||'';
 }
-$('#btnCheck').onclick=()=>{const r=I.checkin();if(!r)return;const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus)':''}. Come back tomorrow to keep the streak.`;I.toast('🔥 Day '+r.streak);render()};
+$('#btnCheck').onclick=()=>{const r=I.checkin();if(!r)return;const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus). 🎁 Gift unlocked, see below!':'. Come back tomorrow to keep the streak.'}`;I.toast('🔥 Day '+r.streak);render();if(r.bonus)$('#gift').scrollIntoView({behavior:'smooth',block:'center'})};
 $('#shCp').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(shareText()).then(()=>I.toast('Copied'),()=>I.toast('Copy failed'));
 window.addEventListener('isk:update',render);render();
 
@@ -48,7 +48,7 @@ const hf=$('#hform'),hm=$('#hMsg');
 hf.onsubmit=async e=>{e.preventDefault();if(hf.website.value)return;const b=$('button',hf);b.disabled=true;hm.className='msg';hm.textContent='Sending...';
  const n=I.streakNow(),t=I.tgText(['🏆 <b>Hall of Fame submission</b>',`👤 <b>Name:</b> ${esc(hf.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(hf.yt.value)}`,`🔥 <b>Streak:</b> ${n} days (best ${Math.max(S.best,n)})`,`⭐ <b>Points:</b> ${S.pts} (${I.rank(S.pts).name})`,'ℹ️ Self-reported from the browser, please verify on stream.',`🕒 <b>Time (IST):</b> ${I.now()}`]);
  const r=await I.tg(t,C.contactBots||['activity'],'hall');
- if(r.ok){hf.reset();hm.className='msg ok';hm.textContent='Sent! Watch the stream for your shout-out.'}else{hm.className='msg err';hm.textContent=r.err}
+ if(r.ok){hf.reset();I.fill();hm.className='msg ok';hm.textContent='Sent! Watch the stream for your shout-out.'}else{hm.className='msg err';hm.textContent=r.err}
  b.disabled=false};
 
 /* alerts: install + push */
@@ -56,4 +56,16 @@ const bi=$('#btnInstall'),bp=$('#btnPush');
 const inst=()=>{if(I.installEv)bi.hidden=false};inst();window.addEventListener('isk:install',inst);
 bi.onclick=async()=>{const e=I.installEv;if(!e)return;e.prompt();try{await e.userChoice}catch(_){}I.installEv=null;bi.hidden=true};
 if(C.oneSignalAppId){bp.hidden=false;bp.onclick=()=>{window.OneSignalDeferred=window.OneSignalDeferred||[];window.OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission()}catch(_){}})}}
+
+/* 7-day gift + profile */
+const G=(C.daily&&C.daily.giftCode)||'';
+function gift(){const b=$('#gift'),g=S.gift;if(!b)return;b.hidden=!g;if(!g)return;$('#gCode').textContent=G;$('#gForm').hidden=!!g.done;$('#gDone').hidden=!g.done}
+$('#gCopy').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(G).then(()=>I.toast('Code copied'),()=>I.toast('Copy failed'));
+$('#btnProf').onclick=()=>I.askProf(true);
+const gf=$('#gForm'),gm=$('#gMsg');I.fill();gift();
+gf.onsubmit=async e=>{e.preventDefault();if(gf.website.value||!S.gift||S.gift.done)return;const y=I.ytNorm(gf.yt.value);if(y.length<3){gm.className='msg err';gm.textContent='Enter your YouTube handle.';return}
+ const b=$('button',gf);b.disabled=true;gm.className='msg';gm.textContent='Sending...';
+ const t=I.tgText(['🎁 <b>7-day streak GIFT application</b>',`👤 <b>Name:</b> ${esc(gf.nm.value||'-')}`,`▶️ <b>YouTube:</b> ${esc(y)}`,`🔥 <b>Streak:</b> ${I.streakNow()} days (best ${S.best})`,`⭐ <b>Points:</b> ${S.pts} · 🪙 ${S.coins} coins`,`🎟️ <b>Code shown:</b> ${esc(G)}`,'ℹ️ Self-reported from the browser, please verify on stream.',`🕒 <b>Time (IST):</b> ${I.now()}`]);
+ const r=await I.tg(t,C.contactBots||['activity'],'gift');
+ if(r.ok){S.gift.done=1;I.save();gm.textContent='';gift()}else{gm.className='msg err';gm.textContent=r.err}b.disabled=false};
 })();

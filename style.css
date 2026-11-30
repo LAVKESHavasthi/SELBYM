@@ -138,3 +138,12 @@ html,body{max-width:100%;overflow-x:clip}
 .ticker{margin-inline:0;width:100%;transform:none}
 @media(max-width:700px){.tag{display:none}.hero{padding-top:20px}}
 @media(max-width:700px){.top{flex-wrap:wrap}.top nav{order:3;width:100%}.logo{flex:1}}
+
+/* v7 */
+[hidden]{display:none!important}
+.vis{position:fixed;left:10px;bottom:72px;z-index:60;background:#0b0e1ef0;border:2px solid #000;border-radius:14px;padding:8px 12px;font:700 .78rem Rubik,sans-serif;color:var(--cr);box-shadow:3px 3px 0 #000;max-width:230px}
+.vis i{display:block;height:6px;border-radius:9px;background:#ffffff22;margin-top:6px;overflow:hidden}.vis u{display:block;height:100%;width:0;background:var(--or);text-decoration:none;transition:width .9s linear}
+.pdlg{width:min(92vw,420px)}.pdlg label{display:block;text-align:left;margin:10px 0}.pdlg input{width:100%}.pdlg .btns{justify-content:center;margin-top:12px}
+.gwrap{position:relative;max-width:720px;margin:14px auto}.gwrap canvas{display:block;width:100%;height:auto;border-radius:18px;border:4px solid #000;background:#0b0e1e;touch-action:none}
+.gov{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;background:#000b;border-radius:18px;padding:20px}
+#sq{margin:10px 0}#sq input{width:100%}

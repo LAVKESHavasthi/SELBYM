@@ -20,7 +20,11 @@ exports.handler = async (e) => {
   }
   if (e.httpMethod !== 'POST') return { statusCode: 405, body: 'POST only' };
   try {
-    const { text = '', bot } = JSON.parse(e.body || '{}');
+    const org = (e.headers && (e.headers.origin || e.headers.referer)) || '';
+    const allow = v(E.ALLOWED_ORIGIN); /* optional: set ALLOWED_ORIGIN = your domain, e.g. selbyme.netlify.app */
+    if (allow && org && !org.includes(allow)) return { statusCode: 403, body: 'Forbidden' };
+    let { text = '', bot } = JSON.parse(e.body || '{}');
+    text = String(text).replace(/<(?!\/?(b|i|u|code)>)/g, '&lt;'); /* only simple bold/italic tags allowed */
     const key = bots[bot] ? bot : (String(text).includes('Activity Notification') ? 'activity' : 'order');
     const b = bots[key];
     if (!b.token || !b.chat) return { statusCode: 500, body: 'Missing Netlify env vars for ' + key + ' bot: ' + b.vars };

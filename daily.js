@@ -1,0 +1,59 @@
+(()=>{
+const I=window.ISK,C=I.C,$=I.$,esc=I.esc,S=I.S;
+const MISSIONS=[['checkin','Check in for today','+10',''],['quiz','Answer the question of the day','+5 to +20','#quiz'],['read','Read a guide for 15 seconds','+10','blog.html'],['live','Open the stream','+10','https://youtube.com/@iskilee'],['spin','Spin the lucky wheel','+5','spin.html']];
+const shareText=()=>{const n=I.streakNow();return(n?`I'm on a ${n}-day streak on ISKILEE! 🔥 Can you beat it?`:'Join me on ISKILEE for daily Free Fire rewards, guides and live streams!')+' '+location.origin+'/daily.html'};
+
+function render(){
+ const n=I.streakNow(),p=S.pts,r=I.rank(p),dr=I.dayRec();
+ $('#sNum').textContent=n;$('#bNum').textContent=Math.max(S.best,n);$('#pNum').textContent=p;$('#rName').textContent=r.name;
+ $('#rBar').style.width=(r.next?Math.round((p-r.floor)/(r.need-r.floor)*100):100)+'%';
+ $('#rNext').textContent=r.next?`${r.need-p} points to ${r.next}`:'Top rank reached';
+ const done=n===0?0:((n-1)%7)+1;
+ $('#week').innerHTML=Array.from({length:7},(_,i)=>{const d=i+1,c=d<=done?'done':(d===done+1&&!I.checked()?'today':'');return`<div class="${c}" title="Day ${d}">${d===7?'🎁':d<=done?'✓':'D'+d}</div>`}).join('');
+ const b=$('#btnCheck');b.disabled=I.checked();b.textContent=I.checked()?'Checked in today ✓':'Check in for today';
+ $('#shWa').href='https://wa.me/?text='+encodeURIComponent(shareText());
+ $('#shTg').href='https://t.me/share/url?url='+encodeURIComponent(location.origin+'/daily.html')+'&text='+encodeURIComponent(shareText().replace(location.origin+'/daily.html','').trim());
+ $('#missions').innerHTML=MISSIONS.map(m=>{const ok=dr[m[0]],t=m[3]&&!ok?`<a href="${m[3]}"${m[3].startsWith('http')?' data-mission="live" target="_blank" rel="noopener"':''}>${m[1]}</a>`:m[1];return`<li class="${ok?'done':''}"><span class="ck">${ok?'✓':''}</span><span>${t}</span><em>${m[2]}</em></li>`}).join('');
+ $('#perk').textContent=(C.daily&&C.daily.perk)||'';
+}
+$('#btnCheck').onclick=()=>{const r=I.checkin();if(!r)return;const m=$('#ciMsg');m.className='msg ok';m.textContent=`Day ${r.streak}! +${r.pts} points${r.bonus?' (includes a 7-day bonus)':''}. Come back tomorrow to keep the streak.`;I.toast('🔥 Day '+r.streak);render()};
+$('#shCp').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(shareText()).then(()=>I.toast('Copied'),()=>I.toast('Copy failed'));
+window.addEventListener('isk:update',render);render();
+
+/* stream card */
+function room(){const r=(C.daily&&C.daily.room)||{};
+ $('#roomBox').innerHTML=r.date===I.istKey()&&r.id?`<b>Today's custom room</b><br>Room ID: <b>${esc(r.id)}</b>${r.pass?` · Password: <b>${esc(r.pass)}</b>`:''}<br><span class="note">${esc(r.note||'')}</span>`:'Room ID and password for the custom room appear here shortly before the stream. Check back soon.'}
+room();
+window.addEventListener('isk:tick',e=>{const i=e.detail,L=C.live;$('#lvTxt').textContent=i.live?'🔴 Live now! Join the stream.':`Daily Free Fire live from ${L.start} to ${L.end} IST.`;
+ const t=Math.floor((i.ms||0)/1000);$('#lvCount').textContent=i.live?'LIVE':'Starts in '+[Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(x=>String(x).padStart(2,'0')).join(':')});
+
+/* codes: shown for 3 days after the date you add */
+(function(){const list=((C.daily&&C.daily.codes)||[]).filter(c=>{const g=I.dayDiff(c.d,I.istKey());return g>=0&&g<=3});
+ $('#codeList').innerHTML=list.length?list.map(c=>`<div class="codeitem"><div><code>${esc(c.c)}</code><small>${esc(c.n||'Reward')} · added ${esc(c.d)}</small></div><button class="btn alt sm" type="button" data-copy="${esc(c.c)}">Copy</button></div>`).join(''):'<p class="note">No new checked codes today. Check back after the stream or follow Telegram for alerts.</p>'})();
+
+/* question of the day */
+(function(){const Q=window.QUIZ||[];if(!Q.length)return;
+ const day=Math.floor(Date.parse(I.today()+'T00:00:00Z')/864e5),q=Q[day%Q.length],opts=$('#qOpts'),res=$('#qRes');
+ $('#qText').textContent=q[0];
+ opts.innerHTML=q[1].map((o,i)=>`<button type="button" data-i="${i}">${esc(o)}</button>`).join('');
+ const show=(pick)=>{[...opts.children].forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add('right');else if(i===pick)b.classList.add('wrong')});
+  res.className='msg '+(pick===q[2]?'ok':'err');res.textContent=(pick===q[2]?'Correct! ':'Not this time. ')+q[3]+' A new question arrives tomorrow.'};
+ if(S.quiz&&S.quiz.d===I.today())show(S.quiz.pick);
+ opts.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const pick=+b.dataset.i,right=pick===q[2];S.quiz={d:I.today(),pick};I.save();show(pick);I.mission('quiz',right?20:5,right?'correct answer':'answered')};
+})();
+
+/* hall of fame */
+$('#hall').innerHTML=((C.hall)||[]).map(h=>`<li><span>${esc(h.n)} <small>${esc(h.y||'')}</small></span><em>🔥 ${esc(h.s)}</em></li>`).join('');
+const hf=$('#hform'),hm=$('#hMsg');
+hf.onsubmit=async e=>{e.preventDefault();if(hf.website.value)return;const b=$('button',hf);b.disabled=true;hm.className='msg';hm.textContent='Sending...';
+ const n=I.streakNow(),t=I.tgText(['🏆 <b>Hall of Fame submission</b>',`👤 <b>Name:</b> ${esc(hf.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(hf.yt.value)}`,`🔥 <b>Streak:</b> ${n} days (best ${Math.max(S.best,n)})`,`⭐ <b>Points:</b> ${S.pts} (${I.rank(S.pts).name})`,'ℹ️ Self-reported from the browser, please verify on stream.',`🕒 <b>Time (IST):</b> ${I.now()}`]);
+ const r=await I.tg(t,C.contactBots||['activity'],'hall');
+ if(r.ok){hf.reset();hm.className='msg ok';hm.textContent='Sent! Watch the stream for your shout-out.'}else{hm.className='msg err';hm.textContent=r.err}
+ b.disabled=false};
+
+/* alerts: install + push */
+const bi=$('#btnInstall'),bp=$('#btnPush');
+const inst=()=>{if(I.installEv)bi.hidden=false};inst();window.addEventListener('isk:install',inst);
+bi.onclick=async()=>{const e=I.installEv;if(!e)return;e.prompt();try{await e.userChoice}catch(_){}I.installEv=null;bi.hidden=true};
+if(C.oneSignalAppId){bp.hidden=false;bp.onclick=()=>{window.OneSignalDeferred=window.OneSignalDeferred||[];window.OneSignalDeferred.push(async O=>{try{await O.Notifications.requestPermission()}catch(_){}})}}
+})();

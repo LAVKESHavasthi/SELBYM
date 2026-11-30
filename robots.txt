@@ -1,2 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /build.js
+Disallow: /posts.js
+
+Sitemap: https://selbyme.netlify.app/sitemap.xml

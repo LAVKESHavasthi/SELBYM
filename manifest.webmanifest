@@ -1,0 +1,22 @@
+{
+ "name": "ISKILEE",
+ "short_name": "ISKILEE",
+ "description": "Free Fire live streams, guides, tools and daily rewards",
+ "start_url": "/daily.html",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#0b0e1e",
+ "theme_color": "#0d1020",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

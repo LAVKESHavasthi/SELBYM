@@ -49,3 +49,18 @@ After editing config.js or posts.js run: node build.js
 Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). Change it every day in config.js -> daily.key (leave "" to hide the mission). Today's key: 64924.
    Saved streaks, points and coins are untouched (the mission only adds a new daily item; it is required for the check-in like the other missions).
 Gallery fix: pictures are now loaded through /.netlify/functions/download?i=1 (sends the right Referer), then directly, then a placeholder. Deploy with GitHub/Netlify CLI so the function goes live.
+
+--- v10 CHANGES ---
+SAFE: saved data is untouched. Streak, points, coins, scores and the profile still use the same browser key (isk_v7). New features use their own keys (isk_hub_v1 = Player Hub, isk_gdiff = game difficulty).
+
+1. GAMES (all 19 tested with a bot for crashes, none found). Engine fixes: a quick tap after Game Over no longer restarts the game before you see your score; tap the screen to resume a paused game; fullscreen cleanup on exit (also Safari); pause only while a game is running. New: Difficulty (Easy / Normal / Hard) above the game screen. Easy is slower with fewer coins, Hard is faster with more coins. The daily coin limit still applies.
+2. CONTACT: optional attachment (JPG, PNG, WEBP, GIF or PDF, smaller than 5 MB). The server checks the REAL file type, not just the name. A phone photo over 5 MB is shrunk in the browser automatically. The file reaches you in Telegram as a document after the message.
+3. NEW "Player Hub" page (hub.html, in the menu): a new Free Fire training drill every day (+15 points when all 3 steps are done), a Match Journal (K/D, win rate, average placement, kills chart, weekly kills goal, backup and restore), and 13 Badges. Add your own drills in hub.js (list DR).
+4. CHALLENGE page now has two forms: "Challenge entry" and "Apply for play with me" (name, YouTube handle, Free Fire UID, optional message). Link straight to it with challenge.html#play
+5. GALLERY on phones: the real cause was the fade-in effect. The gallery block is so tall on a phone that the page never counted it as "seen" and kept it invisible. Fixed, plus a stronger image loader and a layout that works on older phone browsers.
+6. TELEGRAM, two bots, strict routing (edit ROUTES at the top of netlify/functions/sendtelegram.js):
+   FIRST bot  (TG_BOT_TOKEN + TG_CHAT_ID): Challenge entry, Apply for play with me
+   SECOND bot (ORDER_BOT + ORDER_ID)     : 7th day streak gift code application, Contact details (+ file)
+   The Hall of Fame streak card also goes to the SECOND bot (it was not on your list). To move it, change hall:'order' to hall:'activity' in ROUTES.
+   Test: open /.netlify/functions/sendtelegram -> first_bot_ready and second_bot_ready should say true.
+Deploy with GitHub/Netlify CLI so the function updates (drag and drop does not deploy functions). After editing config.js or posts.js run: node build.js

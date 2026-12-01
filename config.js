@@ -13,10 +13,10 @@ window.CFG={
   {n:"Discord",u:"https://discord.gg/kBBF78c32",d:"Play and chat with the squad",e:"💬"},
   {n:"Telegram",u:"https://t.me/iskilee",d:"Instant alerts and giveaways",e:"✈️"}],
 
- /* One Netlify function, called once per Telegram bot (same env vars as before) */
+ /* One Netlify function. WHICH Telegram bot gets WHICH form is set in netlify/functions/sendtelegram.js (ROUTES):
+      FIRST bot  (TG_BOT_TOKEN + TG_CHAT_ID): Challenge entry, Apply for play with me
+      SECOND bot (ORDER_BOT + ORDER_ID)     : 7th day streak gift code application, Contact details (+ optional file), Hall of Fame card */
  endpoint:"/.netlify/functions/sendtelegram",
- bots:["activity","order"],       /* Challenge entries go to both bots */
- contactBots:["activity"],        /* Contact, feedback and Hall of Fame go to the activity bot */
 
  /* ---- Daily live stream (India time, IST). Shown as a countdown bar on every page ---- */
  live:{start:"21:00",end:"23:30",title:"Free Fire live",url:"https://youtube.com/@iskilee"},

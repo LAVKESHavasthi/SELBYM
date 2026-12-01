@@ -12,15 +12,15 @@ const SITE={
  bing:'047A32DB3F581739008840E04322881C',
  googleVerify:'',                         /* paste only the content="..." value from Search Console */
  email:'dropgoody@gmail.com',
- updated:'30 November 2026',
- today:'2026-11-30'
+ updated:'1 December 2026',
+ today:'2026-12-01'
 };
 const posts=require('./posts.js');
 const load=f=>{const w={};new Function('window',fs.readFileSync(path.join(ROOT,f),'utf8'))(w);return w};
 const CFG=load('config.js').CFG,ICON=load('icons.js').ICON,KEY=load('icons.js').KEY;
 const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const ad=k=>`<div class="ad" data-k="${k}"></div>`;
-const NAV=[['index.html','Home','home'],['daily.html','Daily Zone','daily'],['blog.html','Blog','blog'],['tools.html','Tools','tools'],['challenge.html','Challenge','challenge'],['spin.html','Spin','spin'],['games.html','Games','games'],['gallery.html','Gallery','gallery'],['store.html','Store','store']];
+const NAV=[['index.html','Home','home'],['daily.html','Daily Zone','daily'],['hub.html','Hub','hub'],['blog.html','Blog','blog'],['tools.html','Tools','tools'],['challenge.html','Challenge','challenge'],['spin.html','Spin','spin'],['games.html','Games','games'],['gallery.html','Gallery','gallery'],['store.html','Store','store']];
 const fmtDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 
 function layout(o){
@@ -65,7 +65,7 @@ ${ad('top')}
 ${o.body}
 </main><aside class="rail">${ad('rail')}${ad('rail')}</aside></div>
 <footer><div class="fgrid"><div><b class="flogo">ISKILEE</b><p>Free Fire gaming, daily live streams, guides and tools. Join the squad.</p><div class="links">${social}</div></div>
-<div><h4>Explore</h4>${lnk('daily.html','Daily Zone')}${lnk('blog.html','Blog')}${lnk('games.html','Games')}${lnk('tools.html','Gaming tools')}${lnk('challenge.html','Challenge')}${lnk('store.html','Store')}</div>
+<div><h4>Explore</h4>${lnk('daily.html','Daily Zone')}${lnk('blog.html','Blog')}${lnk('hub.html','Player Hub')}${lnk('games.html','Games')}${lnk('tools.html','Gaming tools')}${lnk('challenge.html','Challenge')}${lnk('store.html','Store')}</div>
 <div><h4>Company</h4>${lnk('about.html','About')}${lnk('contact.html','Contact')}${lnk('privacy.html','Privacy Policy')}${lnk('terms.html','Terms and Disclaimer')}</div></div>
 <div class="legal">© ${SITE.today.slice(0,4)} ISKILEE. Independent fan website, not affiliated with Garena. Free Fire is a trademark of its owner. Some store links are affiliate links.</div></footer>
 <div class="anchor" id="anchorAd"><button type="button" aria-label="Close ad">Close</button>${ad('anchor')}</div>
@@ -117,6 +117,24 @@ ${ad('inline')}
 <div class="panel"><h3>Hall of Fame</h3><ul class="hall" id="hall"></ul><form id="hform"><label>Your name<input name="nm" required maxlength="40"></label><label>YouTube handle<input name="yt" required maxlength="60" placeholder="@yourchannel"></label><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit">Send my streak card</button><div class="msg" id="hMsg" role="status"></div></form></div></section>
 <section><h2>Keep going</h2><div class="grid three">${posts.slice(0,3).map(x=>pcard(x,'')).join('')}</div></section>`});
 
+/* ---------- PLAYER HUB ---------- */
+pages.push({file:'hub.html',page:'hub',title:'Player Hub | Free Fire daily drill, match journal and badges | ISKILEE',desc:'A free Free Fire player hub: a new training drill every day, a match journal with K/D and win stats, a weekly kills goal and badges to unlock. Saved on your device.',scripts:['hub.js'],
+body:`${head('Player Hub','Your Free Fire home base: a new drill every day, a match journal that tracks your progress, and badges to unlock. Everything stays on your device.')}
+<div class="tabs" id="hTabs" role="tablist"><button type="button" data-t="drill" class="on">🎯 Daily drill</button><button type="button" data-t="journal">📓 Match journal</button><button type="button" data-t="badges">🏅 Badges</button></div>
+<section class="panel" id="h-drill"><div class="sline"><div><span class="lab">Drill streak</span><div class="big"><span id="dStreak">0</span><small> days</small></div></div><div><span class="lab">Best</span><div class="mid" id="dBest">0</div></div></div>
+<div class="dots" id="dDots" aria-label="Last 14 days"></div>
+<h2 id="dTitle">Today's drill</h2><div id="dMeta"></div><p id="dWhy"></p><ul class="dsteps" id="dSteps"></ul><p class="msg" id="dState" role="status"></p>
+<p class="note" id="dGoal"></p><p class="note" id="dTip"></p><p class="note">Finish all 3 steps for +15 points in your Daily Zone (once a day). A new drill appears every day at midnight IST.</p></section>
+<section id="h-journal" hidden><div class="panel"><h2>Match journal</h2><form id="jForm"><div class="fields"><label>Mode<select name="m"><option>BR Ranked</option><option>BR Casual</option><option>CS Ranked</option><option>CS Casual</option><option>Custom room</option><option>Lone Wolf</option></select></label>
+<label>Placement (1 = Booyah)<input name="p" type="number" min="1" max="50" inputmode="numeric" required></label><label>Kills<input name="k" type="number" min="0" max="99" inputmode="numeric" value="0"></label><label>Damage (optional)<input name="dm" type="number" min="0" max="20000" inputmode="numeric"></label></div>
+<label>Note (optional)<input name="n" maxlength="80" placeholder="What went well or wrong?"></label><button class="btn" type="submit">Add match</button><div class="msg" id="jMsg" role="status"></div></form></div>
+<div class="panel"><h3>Your numbers</h3><div class="jstats" id="jStats"></div><div id="jSpark"></div></div>
+<div class="panel"><h3>Weekly kills goal</h3><div class="bar"><i id="jGoalBar"></i></div><p class="note" id="jGoalTxt"></p><div class="row"><input id="jGoal" type="number" min="1" max="9999" inputmode="numeric" aria-label="Weekly kills goal"><button class="btn alt" type="button" id="jGoalSet">Set goal</button></div></div>
+<div class="panel"><h3>Recent matches</h3><ul class="jlist" id="jList"></ul><div class="btns"><button class="btn alt sm" type="button" id="jExport">Download backup</button><label class="btn alt sm filebtn">Import backup<input type="file" id="jImport" accept="application/json,.json" hidden></label><button class="btn alt sm" type="button" id="jClear">Clear journal</button></div><p class="note">Saved only in this browser. Download a backup before clearing your browser data or changing phones.</p></div></section>
+<section class="panel" id="h-badges" hidden><h2>Badges</h2><p class="note" id="bCount"></p><div class="bgrid" id="bGrid"></div></section>
+${ad('inline')}
+<section class="panel"><h2>Why use the hub?</h2><p>Players who improve fastest do three things: they practice one skill at a time, they track their results honestly and they review what went wrong. The daily drill gives you the first, the journal gives you the second and the numbers make the third easy. Pair it with the <a href="tools.html">sensitivity tool</a>, the <a href="blog.html">guides</a> and the <a href="daily.html">Daily Zone</a>.</p></section>`});
+
 /* ---------- TOOLS ---------- */
 pages.push({file:'tools.html',page:'tools',title:'Free Fire Tools | Stylish name maker, sensitivity starter, K/D calculator | ISKILEE',desc:'Free browser tools for Free Fire players: stylish name maker, sensitivity starter and a K/D, win rate and headshot calculator. No login needed.',scripts:['tools.js'],
 body:`${head('Gaming tools','Free tools that run in your browser. No login, nothing is uploaded.')}
@@ -148,16 +166,26 @@ ${ad('inline')}<section><h2>Read next</h2><div class="grid three">${more.map(x=>
 });
 
 /* ---------- CHALLENGE / SPIN / GALLERY / STORE ---------- */
-pages.push({file:'challenge.html',page:'challenge',title:'Apply for the challenge | ISKILEE',desc:'Fill in your name and YouTube handle to apply for an ISKILEE gaming challenge and play a custom room with me.',
-body:`${head('Apply for the challenge','Tell me who you are and I will pick players from the entries.')}
-<section class="two"><div class="panel"><form id="cform"><label>Your name<input name="nm" required maxlength="60" autocomplete="name"></label>
+pages.push({file:'challenge.html',page:'challenge',title:'Challenge entry and Apply for play with me | ISKILEE',desc:'Apply for an ISKILEE gaming challenge or send a Play with me request with your name, YouTube handle and Free Fire UID.',
+body:`${head('Challenge','Enter the challenge, or ask to play a match with me. Pick a form below.')}
+<div class="tabs" id="fTabs" role="tablist"><button type="button" data-f="c" class="on">🏆 Challenge entry</button><button type="button" data-f="p">🤝 Apply for play with me</button></div>
+<section class="two"><div>
+<div class="panel" id="pc-c"><h2>Challenge entry</h2><form id="cform"><label>Your name<input name="nm" required maxlength="60" autocomplete="name"></label>
 <label>YouTube handle<input name="yt" required maxlength="60" placeholder="@yourchannel"></label>
 <label>Anything else (optional)<textarea name="note" rows="3" maxlength="300"></textarea></label>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button class="btn" type="submit">Send my entry</button><div class="msg" id="msg" role="status"></div>
 <p class="note">To check that entries come from real players, your browser, screen size, timezone, language, battery level (if your browser shares it) and IP address are sent with the entry. Details are in the <a href="privacy.html">Privacy Policy</a>.</p></form></div>
-<aside class="panel steps"><h3>How it works</h3><ol><li>Send your name and YouTube handle.</li><li>I check the entries on Telegram.</li><li>Picked players get a message and join the match.</li></ol></aside></section>${ad('inline')}
-<section class="panel"><h2>Tips to get picked</h2><ul class="tips"><li>Use your real YouTube handle so I can find you.</li><li>Be in the live chat on stream and say hello.</li><li>Keep your streak going in the <a href="daily.html">Daily Zone</a>.</li><li>Play fair. Cheating or abusive behaviour means you will not be picked again.</li></ul></section>`});
+<div class="panel" id="pc-p" hidden><h2>Apply for play with me</h2><form id="pform"><label>Your name<input name="nm" required maxlength="60" autocomplete="name"></label>
+<label>YouTube handle<input name="yt" required maxlength="60" placeholder="@yourchannel"></label>
+<label>Your Free Fire UID<input name="uid" required maxlength="20" inputmode="numeric" autocomplete="off" placeholder="e.g. 123456789"></label>
+<p class="note" style="margin:-6px 0 12px">Find it in Free Fire: tap your profile picture, then copy the ID under your name. Numbers only.</p>
+<label>Message (optional)<textarea name="note" rows="3" maxlength="300" placeholder="Your rank, play time, or why you want to play"></textarea></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">Send play request</button><div class="msg" id="pMsg" role="status"></div>
+<p class="note">Your name, YouTube handle, UID and message are sent to me on Telegram so I can find you in the game. See the <a href="privacy.html">Privacy Policy</a>.</p></form></div></div>
+<aside class="panel steps"><h3>How it works</h3><ol><li>Send your name and YouTube handle (and your UID for play with me).</li><li>I check the requests on Telegram.</li><li>Picked players get a message and join the match.</li></ol></aside></section>${ad('inline')}
+<section class="panel"><h2>Tips to get picked</h2><ul class="tips"><li>Use your real YouTube handle and the correct UID so I can find you.</li><li>Be in the live chat on stream and say hello.</li><li>Keep your streak going in the <a href="daily.html">Daily Zone</a> and finish the drill in the <a href="hub.html">Player Hub</a>.</li><li>Play fair. Cheating or abusive behaviour means you will not be picked again.</li></ul></section>`});
 pages.push({file:'spin.html',page:'spin',title:'Lucky spin wheel | ISKILEE',desc:'Add 2 to 9 names, spin the wheel and pick one random winner. Free random name picker for giveaways and squad picks.',
 body:`${head('Lucky spin wheel','Pick a mode: players, spin chances, rupees, diamonds, squad or duo combinations.')}
 <div class="tabs" id="sTabs"><button data-m="players" class="on">👥 Players</button><button data-m="chance">🎟️ Chances</button><button data-m="rupee">₹ Rupees</button><button data-m="dia">💎 Diamonds</button><button data-m="squad">🛡️ Squad</button><button data-m="duo">🤝 Duo</button></div>
@@ -170,7 +198,7 @@ body:`${head('Lucky spin wheel','Pick a mode: players, spin chances, rupees, dia
 pages.push({file:'games.html',page:'games',title:'19 free browser games: snake, 2048, racer, survivor and more | ISKILEE',desc:'Play 19 free full-screen browser games: Neon Snake, 2048 Squad, Arena Survivor, Lane Racer, Loot Slicer and more. Earn Iskilee coins, beat your high scores and share them.',scripts:['games.js','games-a.js','games-b.js'],
 body:`${head('Games','Big-screen browser games with smooth play on phone, tablet and PC. Earn Iskilee coins, beat your high score and share it. Everything is saved on your device.')}
 <section class="panel"><div class="sline"><div><span class="lab">Iskilee coins</span><div class="mid" id="gCoins">0</div></div><div><span class="lab" id="gBestL">Best</span><div class="mid" id="gBest">0</div></div><div><span class="lab">Games</span><div class="mid" id="gCount">0</div></div></div></section>
-<section class="panel gstage" id="gStage"><h2 id="gTitle">Game</h2><p class="note" id="gHelp"></p>
+<section class="panel gstage" id="gStage"><h2 id="gTitle">Game</h2><p class="note" id="gHelp"></p><label class="gdiff">Difficulty <select id="gDiff"><option value="easy">Easy (slower, fewer coins)</option><option value="normal" selected>Normal</option><option value="hard">Hard (faster, more coins)</option></select></label>
 <div class="gwrap" id="gWrap"><canvas id="gc" width="1920" height="1080" aria-label="Game screen"></canvas><div class="gtools"><button type="button" id="gPause" title="Pause" aria-label="Pause">⏸</button><button type="button" id="gSnd" title="Sound" aria-label="Sound">🔊</button><button type="button" id="gFs" title="Full screen (F)" aria-label="Full screen">⛶</button></div><div class="gov" id="gOv" hidden></div></div>
 <div class="btns"><button class="btn" id="gPlay" type="button">Play</button></div>
 <div class="share" id="gShare" hidden><span class="note">Share your score:</span><a class="btn alt sm" id="gWa" target="_blank" rel="noopener">WhatsApp</a><a class="btn alt sm" id="gTg" target="_blank" rel="noopener">Telegram</a><button class="btn alt sm" id="gCp" type="button">Copy</button></div>
@@ -182,7 +210,7 @@ body:`${head('Gallery','Free Fire HD images with the source link for every pictu
 <dialog id="lb" class="lbd"><div class="lbtop"><span class="lbn"></span><button class="lbx" type="button" aria-label="Close">✕</button></div><img src="" alt="" referrerpolicy="no-referrer"><p class="lbcap"></p><p class="lbby note"></p>
 <div class="btns"><button class="btn lbprev" type="button" aria-label="Previous">◀</button><button class="btn lbdl" type="button">⬇ Download image</button><a class="btn alt lbsrc" target="_blank" rel="noopener nofollow">Source page (more sizes)</a><button class="btn lbnext" type="button" aria-label="Next">▶</button></div></dialog>
 <section class="panel"><h2>About these images</h2><p>Free Fire characters, art and logos belong to Garena (Free Fire is a trademark of its owner). The pictures here are hosted by the websites named under each image and are linked, not copied, so please follow each source's own terms and give credit if you reuse them. This is an independent fan website. For larger 4K versions, open the source page of the picture you like.</p></section>
-<section class="panel"><h2>Share your moment</h2><p>Have a screenshot of a great match from my stream? Send it through the <a href="contact.html">contact page</a> and it may be added here.</p></section>`});
+<section class="panel"><h2>Share your moment</h2><p>Have a screenshot of a great match from my stream? Attach it on the <a href="contact.html">contact page</a> (images and PDF up to 5 MB) and it may be added here.</p></section>`});
 pages.push({file:'store.html',page:'store',title:'Store | ISKILEE',desc:'Gaming gear picked by ISKILEE, available on Flipkart.',
 body:`${head('Store','Gear I picked. Buying happens on Flipkart; I may earn a small commission at no extra cost to you.')}<section><div class="grid" id="prods"></div></section>${ad('inline')}
 <section class="panel"><h2>How to choose gaming gear</h2><ul class="tips"><li><strong>Start with what limits you.</strong> If you lag, fix storage and heat before buying anything.</li><li><strong>Audio first.</strong> A clear headset or earphones help you hear footsteps and talk to your squad.</li><li><strong>Comfort matters.</strong> Finger sleeves, a phone stand or a small light make long sessions easier.</li><li><strong>Check reviews and seller ratings</strong> on Flipkart before you buy, and compare prices.</li></ul><p class="note">Prices change often. The price on Flipkart at the time you buy is the one that counts.</p></section>`});
@@ -203,15 +231,17 @@ body:`${head('Contact','Feedback, collaboration, business or a blog topic you wa
 <label>How can I reply? (email, Telegram or Instagram)<input name="re" required maxlength="100"></label>
 <label>Topic<select name="tp"><option>Feedback</option><option>Collaboration</option><option>Business or sponsorship</option><option>Bug on the website</option><option>Blog topic idea</option><option>Other</option></select></label>
 <label>Message<textarea name="msg" rows="5" required maxlength="900"></textarea></label>
+<label>Attach a screenshot or PDF (optional)<input type="file" id="kFile" name="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf"></label>
+<div class="fnote" id="kFileInfo" role="status"></div><button class="btn alt sm" type="button" id="kFileClr" hidden>Remove file</button>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn" type="submit">Send message</button><div class="msg" id="kMsg" role="status"></div><p class="note">Your message goes to me on Telegram. See the <a href="privacy.html">Privacy Policy</a>.</p></form></div>
+<button class="btn" type="submit">Send message</button><div class="msg" id="kMsg" role="status"></div><p class="note">Your message (and the file, if you add one) goes to me on Telegram. See the <a href="privacy.html">Privacy Policy</a>.</p></form></div>
 <aside class="panel"><h3>Other ways</h3><ul class="tips"><li>Business email: <a href="mailto:${SITE.email}">${SITE.email}</a></li><li><a href="https://youtube.com/@iskilee" target="_blank" rel="noopener">YouTube</a>: comment on a video or in the live chat</li><li><a href="https://t.me/iskilee" target="_blank" rel="noopener">Telegram</a> and <a href="https://discord.gg/kBBF78c32" target="_blank" rel="noopener">Discord</a> for the community</li></ul></aside></section>${ad('inline')}`});
 pages.push({file:'privacy.html',page:'privacy',title:'Privacy Policy | ISKILEE',desc:'How ISKILEE collects, uses and protects information: Google AdSense, Google Analytics, forms sent through Telegram, cookies and local storage.',
 body:`${head('Privacy Policy','Last updated: '+SITE.updated)}<section class="panel prose">
 <p>This policy explains what information the ISKILEE website (${SITE.url.replace('https://','')}) collects and how it is used. By using the site you agree to it.</p>
-<h2>Information you send us</h2><ul><li><strong>Challenge form:</strong> your name, YouTube handle and optional note. To check that entries come from real players, your browser also sends technical details: browser and user agent, platform, screen and window size, timezone, language, battery level (only if your browser provides it) and your IP address.</li><li><strong>Contact form, Hall of Fame form and gift application:</strong> the name, contact detail, message and streak details you type.</li></ul>
+<h2>Information you send us</h2><ul><li><strong>Challenge form:</strong> your name, YouTube handle and optional note. To check that entries come from real players, your browser also sends technical details: browser and user agent, platform, screen and window size, timezone, language, battery level (only if your browser provides it) and your IP address.</li><li><strong>Apply for play with me:</strong> your name, YouTube handle, Free Fire UID and optional message.</li><li><strong>Contact form:</strong> your name, contact detail, topic, message and an optional image or PDF file (under 5 MB). The file is forwarded to the site owner on Telegram and is not stored on this website.</li><li><strong>Hall of Fame form and gift application:</strong> the name, contact detail and streak details you type.</li></ul>
 <p>These details are delivered to the site owner as messages through the Telegram Bot API. They are used only to review entries, reply to you and keep the challenge fair. We do not sell this information.</p>
-<h2>Information stored on your device</h2><p>The Daily Zone saves your streak, points, coins, game scores, mission progress, quiz answers and your optional name and YouTube handle (used only to auto-fill forms) in your browser's local storage. This stays on your device and is not sent to us. Clearing your browser data removes it.</p>
+<h2>Information stored on your device</h2><p>The Daily Zone saves your streak, points, coins, game scores, mission progress, quiz answers and your optional name and YouTube handle (used only to auto-fill forms) in your browser's local storage, plus your Player Hub drill progress, match journal and badges. This stays on your device and is not sent to us. Clearing your browser data removes it.</p>
 <h2>Cookies, analytics and advertising</h2><ul><li><strong>Google AdSense:</strong> we show ads served by Google. Google and its partners use cookies, including the DoubleClick cookie, to show ads based on your visits to this and other sites. You can manage personalised ads at <a href="https://adssettings.google.com" target="_blank" rel="noopener">adssettings.google.com</a> or learn more at <a href="https://www.aboutads.info" target="_blank" rel="noopener">aboutads.info</a>. See <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">how Google uses data from sites that use its services</a>.</li><li><strong>Google Analytics:</strong> we use it to understand which pages are popular. It uses cookies and collects data such as pages viewed, device type and approximate location.</li><li><strong>Optional push alerts:</strong> if you choose to turn on alerts, a notification service (OneSignal) stores a device token so we can send you alerts.</li></ul>
 <h2>Affiliate links</h2><p>Some links to Flipkart are affiliate links. If you buy through them we may earn a commission at no extra cost to you.</p>
 <h2>Third-party services</h2><p>The site loads fonts from Google Fonts and links to YouTube, Instagram, Discord and Telegram. These services have their own privacy policies.</p>

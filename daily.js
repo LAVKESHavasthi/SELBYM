@@ -54,7 +54,7 @@ $('#hall').innerHTML=((C.hall)||[]).map(h=>`<li><span>${esc(h.n)} <small>${esc(h
 const hf=$('#hform'),hm=$('#hMsg');
 hf.onsubmit=async e=>{e.preventDefault();if(hf.website.value)return;const b=$('button',hf);b.disabled=true;hm.className='msg';hm.textContent='Sending...';
  const n=I.streakNow(),t=I.tgText(['🏆 <b>Hall of Fame submission</b>',`👤 <b>Name:</b> ${esc(hf.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(hf.yt.value)}`,`🔥 <b>Streak:</b> ${n} days (best ${Math.max(S.best,n)})`,`⭐ <b>Points:</b> ${S.pts} (${I.rank(S.pts).name})`,'ℹ️ Self-reported from the browser, please verify on stream.',`🕒 <b>Time (IST):</b> ${I.now()}`]);
- const r=await I.tg(t,C.contactBots||['activity'],'hall');
+ const r=await I.tg(t,'hall','hall');
  if(r.ok){hf.reset();I.fill();hm.className='msg ok';hm.textContent='Sent! Watch the stream for your shout-out.'}else{hm.className='msg err';hm.textContent=r.err}
  b.disabled=false};
 
@@ -73,6 +73,6 @@ const gf=$('#gForm'),gm=$('#gMsg');I.fill();gift();
 gf.onsubmit=async e=>{e.preventDefault();if(gf.website.value||!S.gift||S.gift.done)return;const y=I.ytNorm(gf.yt.value);if(y.length<3){gm.className='msg err';gm.textContent='Enter your YouTube handle.';return}
  const b=$('button',gf);b.disabled=true;gm.className='msg';gm.textContent='Sending...';
  const t=I.tgText(['🎁 <b>7-day streak GIFT application</b>',`👤 <b>Name:</b> ${esc(gf.nm.value||'-')}`,`▶️ <b>YouTube:</b> ${esc(y)}`,`🔥 <b>Streak:</b> ${I.streakNow()} days (best ${S.best})`,`⭐ <b>Points:</b> ${S.pts} · 🪙 ${S.coins} coins`,`🎟️ <b>Code shown:</b> ${esc(G)}`,'ℹ️ Self-reported from the browser, please verify on stream.',`🕒 <b>Time (IST):</b> ${I.now()}`]);
- const r=await I.tg(t,C.contactBots||['activity'],'gift');
+ const r=await I.tg(t,'gift','gift');
  if(r.ok){S.gift.done=1;I.save();gm.textContent='';gift()}else{gm.className='msg err';gm.textContent=r.err}b.disabled=false};
 })();

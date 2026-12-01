@@ -180,3 +180,23 @@ dialog.lbd{width:min(94vw,1000px);max-width:none}.lbd img{max-height:68vh;width:
 
 /* today key mission */
 .missions li .keyf{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.keyf input{width:9.5em;padding:8px 10px;border-radius:10px;border:3px solid #000;background:#fff;color:#000;font:700 1rem Rubik,sans-serif;letter-spacing:.25em;text-align:center}.keyf .btn.sm{padding:8px 14px;font-size:.85rem}.keym{display:block;margin-top:6px}.keym.bad{color:#ff8a8a}
+
+/* ===== v10: gallery phone fix, forms, hub, game extras ===== */
+.gimg{position:relative;display:block;width:100%;height:0;padding:0 0 75%;border:0;background:#0b0e1e;cursor:zoom-in;overflow:hidden;aspect-ratio:auto;-webkit-tap-highlight-color:transparent}
+.gimg img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block;background:#0b0e1e}
+.gimg img.bad{object-fit:cover}
+.gal{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+@media(max-width:560px){.gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.gc figcaption{padding:10px}.gc figcaption b{font-size:.9rem}.gact .btn{padding:8px 10px;font-size:.8rem}.gby{font-size:.72rem}}
+@media(max-width:340px){.gal{grid-template-columns:minmax(0,1fr)}}
+dialog.lbd{max-width:100vw}.lbd img{min-height:120px;max-width:100%;height:auto}
+.fnote{font-size:.9rem;color:var(--mu);margin:-4px 0 10px}.fnote.err{color:#ff8da1}
+input[type=file]{padding:10px;background:#0b0e1e;border:2px dashed var(--line);border-radius:12px;color:var(--cr);width:100%;font:inherit}
+#kFileClr{margin:0 0 12px}
+.gdiff{display:inline-flex;gap:8px;align-items:center;margin:0 0 8px;font-size:.95rem}.gdiff select{width:auto}
+.dots{display:flex;gap:6px;margin:6px 0 18px;flex-wrap:wrap}.dots i{width:18px;height:18px;border-radius:5px;background:#ffffff14;border:2px solid #000}.dots i.on{background:var(--or)}.dots i.now{outline:2px solid var(--bl);outline-offset:2px}
+.dsteps{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}.chk{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;background:#ffffff0a;border:2px solid var(--line);cursor:pointer}.chk input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--or)}
+.jstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:14px}.stat{background:#ffffff0a;border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font:400 1.4rem Bungee,sans-serif;color:var(--or)}
+.jlist{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}.jlist li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#ffffff0a;border:2px solid var(--line)}.jp{min-width:46px;text-align:center;font:400 1.1rem Bungee,sans-serif}.jp.win{color:#ffd23f}.jm{flex:1;min-width:0}.jm small{display:block;color:var(--mu);overflow-wrap:anywhere}.jx{border:0;background:#ffffff14;color:var(--cr);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.badge{text-align:center;padding:14px 10px;border-radius:14px;border:3px solid #000;background:#ffffff08;opacity:.6}.badge.on{opacity:1;background:linear-gradient(150deg,#ff7a1a33,#35b0ff22);box-shadow:4px 4px 0 #000}.badge .be{font-size:2rem;display:block}.badge b{display:block;font-size:.95rem;margin:4px 0}.badge small{display:block;color:var(--mu);font-size:.78rem;line-height:1.3}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+#hTabs,#fTabs{margin-bottom:16px}

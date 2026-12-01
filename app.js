@@ -29,12 +29,17 @@ function chip(){const n=streakNow(),c=$('#streakChip');if(!c)return;$('#chipN').
 function checkin(){if(checked()||!missionsDone())return null;const g=S.last?dayDiff(S.last,today()):9;S.streak=(g===1&&S.streak<7)?S.streak+1:1;S.best=Math.max(S.best,S.streak);S.last=today();let p=10,b=S.streak===7;if(b){p+=25;S.gift={d:today(),done:0}}S.pts+=p;dayRec().checkin=1;save();chip();return{streak:S.streak,pts:p,bonus:b}}
 function mission(k,p,label){const r=dayRec();if(r[k])return false;r[k]=1;S.pts+=p;save();toast('+'+p+' points'+(label?' · '+label:''));window.dispatchEvent(new Event('isk:update'));return true}
 function tgText(lines){return lines.filter(Boolean).join('\n\n')}
-async function tg(text,bots,lock){
+/* Each form type goes to ONE Telegram bot; the server decides which (see netlify/functions/sendtelegram.js):
+   challenge + play -> first bot | gift + contact + hall -> second bot. Only "contact" may carry a file. */
+async function tg(text,type,lock,file){
  const k='isk_last_'+lock;let L0=0;try{L0=+localStorage.getItem(k)||0}catch(_){}if(Date.now()-L0<30000)return{ok:false,err:'Wait 30 seconds before sending again.'};
- const r=await Promise.allSettled(bots.map(b=>fetch(C.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,bot:b})}).then(async x=>{if(!x.ok)throw new Error((await x.text()).slice(0,160))})));
- r.forEach(x=>{if(x.status==='rejected')console.warn(x.reason)});
- if(r.some(x=>x.status==='fulfilled')){try{localStorage.setItem(k,Date.now())}catch(_){}return{ok:true}}
- return{ok:false,err:'Could not send. '+r.map(x=>x.reason&&x.reason.message||'network error').join(' | ')};
+ try{
+  let o;if(file){const fd=new FormData();fd.append('type',type);fd.append('text',text);fd.append('file',file,file.name);o={method:'POST',body:fd}}
+  else o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,type})};
+  const x=await fetch(C.endpoint,o);
+  if(!x.ok){const t=(await x.text()).slice(0,160);throw new Error(x.status===413?'The file is too big for the server. Use a smaller file.':t)}
+  try{localStorage.setItem(k,Date.now())}catch(_){}return{ok:true}
+ }catch(err){return{ok:false,err:'Could not send. '+(err&&err.message||'network error')}}
 }
 const now=()=>new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
 /* ===== optional profile popup (name + YouTube handle) ===== */
@@ -94,7 +99,7 @@ if(page==='blog'&&document.body.dataset.slug)setTimeout(()=>{if(!document.hidden
 if(page==='home'){
  $('#social').innerHTML=C.social.map(s=>`<a class="card" style="--c:${s.c}" href="${esc(s.u)}" target="_blank" rel="noopener"><span class="ico ${s.k}">${ICON[s.k]||''}</span><b>${esc(s.n)}</b><span>${esc(s.d)}</span></a>`).join('');
  $('#journey').innerHTML=C.journey.map(j=>`<li><b>${esc(j.t)}</b><span>${esc(j.d)}</span></li>`).join('');
- $('#pages').innerHTML=[['daily.html','Daily Zone','Streak, quiz and rewards','🔥'],['blog.html','Blog','Guides for Free Fire players','📝'],['tools.html','Tools','Name maker, sensitivity, stats','🛠️'],['challenge.html','Challenge','Apply to play with me','🏆'],['spin.html','Lucky spin','Add names and spin','🎡'],['games.html','Games','Play and win coins','🎮'],['gallery.html','Gallery','Photos from the channel','🖼️'],['store.html','Store','Gaming gear on Flipkart','🛒']].map(l=>`<a class="card" href="${l[0]}"><span class="em">${l[3]}</span><b>${l[1]}</b><span>${l[2]}</span></a>`).join('');
+ $('#pages').innerHTML=[['daily.html','Daily Zone','Streak, quiz and rewards','🔥'],['hub.html','Player Hub','Daily drill, match journal, badges','🧭'],['blog.html','Blog','Guides for Free Fire players','📝'],['tools.html','Tools','Name maker, sensitivity, stats','🛠️'],['challenge.html','Challenge','Enter, or ask to play with me','🏆'],['spin.html','Lucky spin','Add names and spin','🎡'],['games.html','Games','Play and win coins','🎮'],['gallery.html','Gallery','Photos from the channel','🖼️'],['store.html','Store','Gaming gear on Flipkart','🛒']].map(l=>`<a class="card" href="${l[0]}"><span class="em">${l[3]}</span><b>${l[1]}</b><span>${l[2]}</span></a>`).join('');
  const h=$('#hStreak'),n=streakNow();if(n>0)h.textContent=checked()?`🔥 ${n}-day streak. Come back tomorrow to keep it.`:`Your ${n}-day streak is waiting. Finish today's missions, then check in.`;
 }
 /* ===== gallery ===== */
@@ -104,7 +109,14 @@ if(page==='gallery'){
  const px=u=>'/.netlify/functions/download?i=1&u='+encodeURIComponent(u);
  const chain=(...us)=>{const o=[];us.filter(Boolean).forEach(u=>{if(/^https?:/.test(u))o.push(px(u));o.push(u)});return[...new Set(o)]};
  const host=p=>p.by||(p.page?new URL(p.page).hostname:'');
- g.innerHTML=G.map((p,i)=>`<figure class="gc"><button class="gimg" type="button" data-i="${i}" aria-label="Open ${esc(p.cap)}"><img src="${esc(chain(p.th,p.src)[0])}" data-c="${esc(JSON.stringify(chain(p.th,p.src)))}" data-n="0" alt="${esc(p.cap)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="gbadge">HD</span></button><figcaption><b>${esc(p.cap)}</b>${p.page?`<span class="gby">Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a></span>`:'<span class="gby">Source: ISKILEE</span>'}<span class="gact"><button class="btn sm" type="button" data-dl="${i}">⬇ Download</button>${p.page?`<a class="btn alt sm" href="${esc(p.page)}" target="_blank" rel="noopener nofollow">Source page</a>`:''}</span></figcaption></figure>`).join('');
+ const PH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34205f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="150" font-size="64" text-anchor="middle">🎮</text><text x="200" y="215" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">Tap to open</text><text x="200" y="245" font-size="16" fill="#fff" text-anchor="middle" font-family="sans-serif">or use Source page</text></svg>');
+ /* Phone-safe loader: tries each address with a 9 second limit, then shows the placeholder. Works even when a browser never fires an error event. */
+ function load(im,urls,done){let i=0;const next=()=>{if(i>=urls.length){im.classList.add('bad');im.src=PH;im.classList.add('ready');done&&done(false);return}
+   const u=urls[i++],t=new Image(),to=setTimeout(()=>{t.onload=t.onerror=null;next()},9000);t.referrerPolicy='no-referrer';
+   t.onload=()=>{clearTimeout(to);if(t.naturalWidth>8){im.classList.remove('bad');im.src=u;im.classList.add('ready');done&&done(true)}else next()};t.onerror=()=>{clearTimeout(to);next()};t.src=u};next()}
+ g.innerHTML=G.map((p,i)=>`<figure class="gc"><div class="gimg" role="button" tabindex="0" data-i="${i}" aria-label="Open ${esc(p.cap)}"><img alt="${esc(p.cap)}" decoding="async" referrerpolicy="no-referrer"><span class="gbadge">HD</span></div><figcaption><b>${esc(p.cap)}</b>${p.page?`<span class="gby">Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a></span>`:'<span class="gby">Source: ISKILEE</span>'}<span class="gact"><button class="btn sm" type="button" data-dl="${i}">⬇ Download</button>${p.page?`<a class="btn alt sm" href="${esc(p.page)}" target="_blank" rel="noopener nofollow">Source page</a>`:''}</span></figcaption></figure>`).join('');
+ const start=b=>{const im=$('img',b),p=G[+b.dataset.i];load(im,chain(p.th,p.src))};
+ if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);start(e.target)}}),{rootMargin:'400px 0px'});$$('.gimg',g).forEach(b=>io.observe(b))}else $$('.gimg',g).forEach(start);
  const nm=p=>(p.cap||'free-fire').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  const save=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Download started')};
  async function dl(p,btn){const name='iskilee-free-fire-'+nm(p),old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Downloading...'}
@@ -114,14 +126,15 @@ if(page==='gallery'){
    for(const t of tries){try{const r=await t();if(r.ok&&/^image\//.test(r.headers.get('content-type')||'')){const b=await r.blob();save(b,name+(b.type.includes('png')?'.png':b.type.includes('webp')?'.webp':'.jpg'));return}}catch(_){}}
    window.open(p.src,'_blank','noopener');toast('Opened in a new tab. Long-press or right-click the image to save it.');
   }finally{if(btn){btn.disabled=false;btn.textContent=old}}}
- const show=i=>{cur=(i+G.length)%G.length;const p=G[cur],im=$('img',d);im.classList.remove('bad');const c=chain(p.src,p.th);im.dataset.c=JSON.stringify(c);im.dataset.n='0';im.src=c[0];im.alt=p.cap;$('.lbcap',d).textContent=p.cap;
+ const show=i=>{cur=(i+G.length)%G.length;const p=G[cur],im=$('img',d),my=++lbTok;im.classList.remove('bad');im.removeAttribute('src');im.alt=p.cap;
+  load(im,chain(p.th||p.src),ok=>{if(my!==lbTok||!ok)return;const big=new Image();big.referrerPolicy='no-referrer';const bu=chain(p.src);let k=0;const tryB=()=>{if(k>=bu.length||my!==lbTok)return;big.onload=()=>{if(my===lbTok&&big.naturalWidth>8)im.src=big.src;else tryB()};big.onerror=tryB;big.src=bu[k++]};tryB()});
+  $('.lbcap',d).textContent=p.cap;
   $('.lbby',d).innerHTML=p.page?`Source: <a href="${esc(p.page)}" target="_blank" rel="noopener nofollow">${esc(host(p))}</a> · Free Fire © Garena`:'Source: ISKILEE';$('.lbsrc',d).hidden=!p.page;if(p.page)$('.lbsrc',d).href=p.page;$('.lbn',d).textContent=(cur+1)+' / '+G.length};
- g.onclick=e=>{const b=e.target.closest('[data-dl]');if(b){dl(G[+b.dataset.dl],b);return}const o=e.target.closest('.gimg');if(o){show(+o.dataset.i);d.showModal()}};
+ let lbTok=0;
+ g.onclick=e=>{const b=e.target.closest('[data-dl]');if(b){dl(G[+b.dataset.dl],b);return}const o=e.target.closest('.gimg');if(o){show(+o.dataset.i);d.showModal()}};g.onkeydown=e=>{const o=e.target.closest&&e.target.closest('.gimg');if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(+o.dataset.i);d.showModal()}};
  $('.lbdl',d).onclick=e=>dl(G[cur],e.currentTarget);$('.lbprev',d).onclick=()=>show(cur-1);$('.lbnext',d).onclick=()=>show(cur+1);$('.lbx',d).onclick=()=>d.close();
  d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
- /* if a picture cannot load (blocked or offline) show a tidy placeholder instead of a broken icon */
- document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&(t.closest('.gimg')||t.closest('#lb'))&&!t.classList.contains('bad')){let c=[];try{c=JSON.parse(t.dataset.c||'[]')}catch(_){}const n=+t.dataset.n+1;if(c[n]){t.dataset.n=n;t.src=c[n];return}t.classList.add('bad');t.removeAttribute('srcset');t.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34205f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><text x="200" y="150" font-size="64" text-anchor="middle">🎮</text><text x="200" y="215" font-size="20" fill="#fff" text-anchor="middle" font-family="sans-serif">Preview unavailable</text><text x="200" y="245" font-size="16" fill="#fff" text-anchor="middle" font-family="sans-serif">Open the source page</text></svg>')}},true);
-}
+ }
 
 /* ===== store ===== */
 if(page==='store'){
@@ -130,24 +143,49 @@ if(page==='store'){
  box.innerHTML=live.length?live.map((p,i)=>`<article class="card prod">${p.img?`<img class="pic" data-i="${i}" src="${esc(p.img)}" alt="${esc(p.t)}" loading="lazy">`:`<div class="pic" aria-hidden="true">${p.e||'🛒'}</div>`}<div class="in"><b>${esc(p.t)}</b><div class="pr">${esc(p.p)}</div><a class="btn fk" href="${esc(p.u)}" target="_blank" rel="sponsored noopener">Buy on Flipkart</a></div></article>`).join(''):'<p class="note">New gear is coming soon.</p>';
  $$('img.pic',box).forEach(im=>im.addEventListener('error',()=>{const d=document.createElement('div');d.className='pic';d.setAttribute('aria-hidden','true');d.textContent=live[im.dataset.i].e||'🛒';im.replaceWith(d)}));
 }
-/* ===== challenge ===== */
+/* ===== challenge + apply for play with me ===== */
 if(page==='challenge'){
- const f=$('#cform'),m=$('#msg');
+ const f=$('#cform'),m=$('#msg'),pf=$('#pform'),pm=$('#pMsg');
+ const showTab=t=>{$$('#fTabs button').forEach(b=>b.classList.toggle('on',b.dataset.f===t));$('#pc-c').hidden=t!=='c';$('#pc-p').hidden=t!=='p';try{history.replaceState(null,'',t==='p'?'#play':'#challenge')}catch(_){}};
+ $('#fTabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.f)};
+ showTab(location.hash==='#play'?'p':'c');
  f.onsubmit=async e=>{e.preventDefault();if(f.website.value)return;
-  const b=$('button',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
+  const b=$('button[type=submit]',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
   let bat='';try{const x=await navigator.getBattery();bat=Math.round(x.level*100)+'%'+(x.charging?' (charging)':'')}catch(_){}
   const n=navigator,t=tgText(['🎮 <b>New ISKILEE challenge entry</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(f.yt.value)}`,f.note.value?`💬 <b>Note:</b> ${esc(f.note.value)}`:'',`🕒 <b>Time (IST):</b> ${now()}`,`🌐 <b>Page:</b> ${location.href}`,`🌍 <b>Timezone/Lang:</b> ${Intl.DateTimeFormat().resolvedOptions().timeZone} / ${n.language}`,`🖥️ <b>Device:</b> ${esc(n.platform)} | screen ${screen.width}×${screen.height} | window ${innerWidth}×${innerHeight}`,bat?`🔋 <b>Battery:</b> ${bat}`:'',`🔥 <b>Streak:</b> ${streakNow()} days, ${S.pts} points`,`🧭 <b>User-Agent:</b> ${esc(n.userAgent)}`]);
-  const r=await tg(t,C.bots,'challenge');
-  if(r.ok){f.reset();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}else{m.className='msg err';m.textContent=r.err}
+  const r=await tg(t,'challenge','challenge');
+  if(r.ok){f.reset();fill();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}else{m.className='msg err';m.textContent=r.err}
   b.disabled=false};
+ pf.onsubmit=async e=>{e.preventDefault();if(pf.website.value)return;
+  const uid=pf.uid.value.replace(/[\s-]/g,'');
+  if(!/^\d{5,15}$/.test(uid)){pm.className='msg err';pm.textContent='Your Free Fire UID must be numbers only (5 to 15 digits). Open Free Fire, tap your profile and copy the ID.';pf.uid.focus();return}
+  const b=$('button[type=submit]',pf);b.disabled=true;pm.className='msg';pm.textContent='Sending...';
+  const t=tgText(['🤝 <b>Apply for play with me</b>',`👤 <b>Name:</b> ${esc(pf.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(pf.yt.value)}`,`🆔 <b>Free Fire UID:</b> <code>${esc(uid)}</code>`,pf.note.value?`💬 <b>Message:</b> ${esc(pf.note.value)}`:'',`🔥 <b>Site streak:</b> ${streakNow()} days · ${esc(rank(S.pts).name)}`,`🕒 <b>Time (IST):</b> ${now()}`]);
+  const r=await tg(t,'play','play');
+  if(r.ok){pf.reset();fill();pm.className='msg ok';pm.textContent='Request sent. If I pick you, I will message you your UID on Telegram or YouTube. Watch the stream!'}else{pm.className='msg err';pm.textContent=r.err}
+  b.disabled=false};
+ pf.uid.addEventListener('input',()=>{pf.uid.value=pf.uid.value.replace(/[^\d\s-]/g,'')});
 }
-/* ===== contact ===== */
+/* ===== contact (with optional image / PDF under 5 MB) ===== */
 if(page==='contact'){
- const f=$('#kform'),m=$('#kMsg');
- f.onsubmit=async e=>{e.preventDefault();if(f.website.value)return;const b=$('button',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
-  const t=tgText(['📩 <b>New website message</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`📬 <b>Reply to:</b> ${esc(f.re.value)}`,`🏷️ <b>Topic:</b> ${esc(f.tp.value)}`,`💬 <b>Message:</b> ${esc(f.msg.value)}`,`🕒 <b>Time (IST):</b> ${now()}`,`🌐 <b>Page:</b> ${location.href}`]);
-  const r=await tg(t,C.contactBots||['activity'],'contact');
-  if(r.ok){f.reset();m.className='msg ok';m.textContent='Message sent. Thank you, I will reply soon.'}else{m.className='msg err';m.textContent=r.err}
+ const f=$('#kform'),m=$('#kMsg'),fi=$('#kFile'),info=$('#kFileInfo'),clr=$('#kFileClr');let file=null;
+ const LIM=5*1024*1024,OK=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
+ const kb=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+ const setInfo=(t,err)=>{info.textContent=t;info.className='fnote'+(err?' err':'')};
+ const reset=()=>{file=null;fi.value='';clr.hidden=true;setInfo('Optional. JPG, PNG, WEBP, GIF or PDF, smaller than 5 MB.')};
+ /* a phone photo is often over 5 MB: shrink it in the browser so the visitor does not have to */
+ async function shrink(fl){try{const bm=await createImageBitmap(fl),k=Math.min(1,2200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+  const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(bl&&bl.size<LIM)return new File([bl],(fl.name.replace(/\.[^.]+$/,'')||'photo')+'.jpg',{type:'image/jpeg'})}catch(_){}return null}
+ fi.onchange=async()=>{const x=fi.files&&fi.files[0];if(!x){reset();return}
+  const pdf=x.type==='application/pdf'||/\.pdf$/i.test(x.name),img=/^image\/(jpeg|png|webp|gif)$/.test(x.type);
+  if(!pdf&&!img&&!OK.includes(x.type)){reset();setInfo('This file type is not allowed. Choose a JPG, PNG, WEBP, GIF or PDF.',1);return}
+  if(x.size>=LIM){if(img&&x.type!=='image/gif'){setInfo('Making the picture smaller...');const y=await shrink(x);if(y){file=y;clr.hidden=false;setInfo('📎 '+y.name+' ('+kb(y.size)+', resized to fit)');return}}reset();setInfo('This file is '+kb(x.size)+'. It must be smaller than 5 MB.',1);return}
+  file=x;clr.hidden=false;setInfo('📎 '+x.name+' ('+kb(x.size)+')')};
+ clr.onclick=reset;reset();
+ f.onsubmit=async e=>{e.preventDefault();if(f.website.value)return;const b=$('button[type=submit]',f);b.disabled=true;m.className='msg';m.textContent=file?'Sending message and file...':'Sending...';
+  const t=tgText(['📩 <b>New website message</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`📬 <b>Reply to:</b> ${esc(f.re.value)}`,`🏷️ <b>Topic:</b> ${esc(f.tp.value)}`,`💬 <b>Message:</b> ${esc(f.msg.value)}`,file?`📎 <b>File:</b> ${esc(file.name)}`:'',`🕒 <b>Time (IST):</b> ${now()}`,`🌐 <b>Page:</b> ${location.href}`]);
+  const r=await tg(t,'contact','contact',file);
+  if(r.ok){f.reset();fill();reset();m.className='msg ok';m.textContent='Message sent. Thank you, I will reply soon.'}else{m.className='msg err';m.textContent=r.err}
   b.disabled=false};
 }
 /* ===== spin wheel ===== */
@@ -192,5 +230,7 @@ if(C.oneSignalAppId){window.OneSignalDeferred=window.OneSignalDeferred||[];const
  window.OneSignalDeferred.push(async O=>{try{await O.init({appId:C.oneSignalAppId,serviceWorkerPath:'sw.js',serviceWorkerParam:{scope:'/'},notifyButton:{enable:false}})}catch(_){}})}
 /* ===== scroll reveal ===== */
 const rv=$$('main section:not(.tool):not(.phead),main .card,.gal button,.journey li');
-if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.08});rv.forEach((n,i)=>{n.classList.add('rv');n.style.setProperty('--d',(i%4)*.06+'s');io.observe(n)})}
+if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px -4% 0px'});rv.forEach((n,i)=>{n.classList.add('rv');n.style.setProperty('--d',(i%4)*.06+'s');io.observe(n)});
+ /* safety net: a very tall block (the gallery on a phone) must never stay hidden */
+ setTimeout(()=>rv.forEach(n=>n.classList.add('in')),3500)}
 })();

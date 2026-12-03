@@ -6,19 +6,25 @@ C.social.forEach(s=>{const d=KEY[String(s.n).toLowerCase()];if(d){s.k=s.k||d[0];
 /* ===== state: streak, points, missions (saved on this device only) ===== */
 const SKEY='isk_v7',blank=()=>({streak:0,best:0,last:'',pts:0,days:{},quiz:{},coins:0,g:{},prof:null,skip:'',gift:null,seen:''});
 const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let OFF=0;const istKey=()=>{const d=new Date(Date.now()+OFF+330*60000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+let OFF=0,SYNCED=false;const istKey=()=>{const d=new Date(Date.now()+OFF+330*60000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
 const dayDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
 const H=s=>{let h=5381;for(const c of s+'iskx7')h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)},sig=s=>H([s.streak,s.best,s.last,s.pts,s.coins].join('|'));
 let S;try{const r=JSON.parse(localStorage.getItem(SKEY)||'null');S=blank();if(r){const m=Object.assign(blank(),r);if(r.h===sig(m))S=m}}catch(_){S=blank()}
-['streak','best','pts','coins'].forEach(k=>S[k]=Math.max(0,Math.min(1e7,+S[k]||0))|0);S.streak=Math.min(S.streak,7);if(typeof S.days!=='object'||!S.days)S.days={};if(!S.g||typeof S.g!=='object')S.g={};
-const save=()=>{try{const t=today();if(!S.seen||t>S.seen)S.seen=t;Object.keys(S.days).forEach(k=>{if(dayDiff(k,t)>14)delete S.days[k]});S.h=sig(S);localStorage.setItem(SKEY,JSON.stringify(S))}catch(_){}};
+const norm=()=>{['streak','best','pts','coins'].forEach(k=>S[k]=Math.max(0,Math.min(1e7,+S[k]||0))|0);S.streak=Math.min(S.streak,7);if(typeof S.days!=='object'||!S.days)S.days={};if(!S.g||typeof S.g!=='object')S.g={}};norm();
+/* several tabs open: always pick up the newest saved data so one tab never overwrites another */
+const reloadState=()=>{try{const r=JSON.parse(localStorage.getItem(SKEY)||'null');if(!r)return false;const m=Object.assign(blank(),r);if(r.h!==sig(m))return false;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,m);norm();return true}catch(_){return false}};
+const syncTabs=()=>{if(reloadState()){chip();window.dispatchEvent(new Event('isk:update'))}};
+window.addEventListener('storage',e=>{if(e.key===SKEY)syncTabs()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTabs()});
+const save=()=>{try{const t=today();if(SYNCED&&(!S.seen||t>S.seen))S.seen=t;Object.keys(S.days).forEach(k=>{if(dayDiff(k,t)>14)delete S.days[k]});S.h=sig(S);localStorage.setItem(SKEY,JSON.stringify(S))}catch(_){}};
 const today=()=>{const t=istKey();return S.seen&&t<S.seen?S.seen:t};
-const streakNow=()=>{if(!S.last)return 0;const g=dayDiff(S.last,today());return g<=1?S.streak:0};
+const streakNow=()=>{if(!S.last)return 0;const g=dayDiff(S.last,today());if(g<=0)return S.streak;return(g===1&&S.streak<7)?S.streak:0}; /* after day 7 the cycle is over: day 8 shows 0 and the next check-in is day 1 */
 const checked=()=>S.last===today();
-const todayKey=()=>String((C.daily&&C.daily.key)||'').trim();
+const todayKey=()=>!!(C.daily&&C.daily.keyOn),DEP='/.netlify/functions/daily';
 const MKEYS=['quiz','read','live','visits','game'].concat(todayKey()?['key']:[]);
-const keyOk=v=>{const k=todayKey();return !!k&&String(v).trim()===k};
-const submitKey=v=>{if(!todayKey())return'off';if(dayRec().key)return'done';if(!keyOk(v))return'bad';mission('key',10,'today key');return'ok'};
+const submitKey=async v=>{if(!todayKey())return'off';if(dayRec().key)return'done';v=String(v).replace(/\D/g,'');if(v.length!==5)return'bad';
+ try{const x=await fetch(DEP,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'key',k:v})});if(x.status===429)return'wait';if(x.status===400||x.status===401||x.status===403)return'bad';if(!x.ok)return'down';const j=await x.json();if(!j.ok)return'bad'}catch(_){return'down'}
+ mission('key',10,'today key');return'ok'};
 const missionsLeft=()=>{const r=dayRec();return MKEYS.filter(k=>!r[k])};
 const missionsDone=()=>missionsLeft().length===0;
 const dayRec=()=>S.days[today()]=S.days[today()]||{};
@@ -43,16 +49,17 @@ async function tg(text,type,lock,file){
 }
 const now=()=>new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
 /* ===== optional profile popup (name + YouTube handle) ===== */
+const uidNorm=v=>String(v||'').replace(/[\s-]/g,''),uidOk=v=>/^\d{5,15}$/.test(v);
 const ytNorm=v=>{v=(v||'').trim();const m=v.match(/youtube\.com\/(@[\w.\-]+)/i);if(m)v=m[1];v=v.replace(/\s+/g,'');return v&&!v.startsWith('@')?'@'+v:v};
-function fill(force){const p=S.prof;if(!p)return;$$('input[name=nm]').forEach(i=>{if(p.n&&(force||!i.value))i.value=p.n});$$('input[name=yt]').forEach(i=>{if(p.y&&(force||!i.value))i.value=p.y})}
+function fill(force){const p=S.prof;if(!p)return;$$('input[name=nm]').forEach(i=>{if(p.n&&(force||!i.value))i.value=p.n});$$('input[name=yt]').forEach(i=>{if(p.y&&(force||!i.value))i.value=p.y});$$('input[name=uid]').forEach(i=>{if(p.u&&(force||!i.value))i.value=p.u})}
 function askProf(force){if($('#profD'))return;const d=document.createElement('dialog');d.id='profD';d.className='pdlg';
- d.innerHTML='<h3>Welcome to ISKILEE 👋</h3><p class="note">Optional. Add your name and YouTube handle once and every form fills itself. Saved only on this device. You can edit it anytime from the Daily Zone.</p><label>Your name<input name="pn" maxlength="40" autocomplete="off"></label><label>YouTube handle<input name="py" maxlength="60" placeholder="@yourchannel" autocomplete="off"></label><div class="btns"><button class="btn" data-a="save" type="button">Save</button><button class="btn alt" data-a="skip" type="button">Skip</button></div>';
- document.body.append(d);const p=S.prof||{};$('[name=pn]',d).value=p.n||'';$('[name=py]',d).value=p.y||'';
+ d.innerHTML='<h3>Welcome to ISKILEE 👋</h3><p class="note">Optional. Add your name, YouTube handle and Free Fire UID once and every form fills itself. Saved only on this device. You can edit it anytime from the Daily Zone.</p><label>Your name<input name="pn" maxlength="40" autocomplete="off"></label><label>YouTube handle<input name="py" maxlength="60" placeholder="@yourchannel" autocomplete="off"></label><label>Free Fire UID (optional)<input name="pu" maxlength="20" inputmode="numeric" placeholder="e.g. 123456789" autocomplete="off"></label><div class="btns"><button class="btn" data-a="save" type="button">Save</button><button class="btn alt" data-a="skip" type="button">Skip</button></div>';
+ document.body.append(d);const p=S.prof||{};$('[name=pn]',d).value=p.n||'';$('[name=py]',d).value=p.y||'';$('[name=pu]',d).value=p.u||'';$('[name=pu]',d).addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^\d\s-]/g,'')});
  const skip=()=>{if(!S.prof){S.skip=today();save()}};
- d.onclick=e=>{let a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a==='save'){const n=$('[name=pn]',d).value.trim().slice(0,40),y=ytNorm($('[name=py]',d).value).slice(0,60);if(n||y){S.prof={n,y};save();fill(true);toast('Profile saved')}else a='skip'}if(a==='skip')skip();d.close();d.remove()};
+ d.onclick=e=>{let a=e.target.dataset&&e.target.dataset.a;if(!a)return;if(a==='save'){const n=$('[name=pn]',d).value.trim().slice(0,40),y=ytNorm($('[name=py]',d).value).slice(0,60),u=uidNorm($('[name=pu]',d).value);if(u&&!uidOk(u)){toast('UID must be 5 to 15 digits (numbers only)');return}if(n||y||u){S.prof={n,y,u};save();fill(true);toast('Profile saved')}else a='skip'}if(a==='skip')skip();d.close();d.remove()};
  d.addEventListener('cancel',()=>{skip();d.remove()});d.showModal()}
-fill();if(!S.prof&&!(S.skip&&dayDiff(S.skip,today())<3)&&page!=='404')setTimeout(()=>askProf(),1500);
-window.ISK={submitKey,todayKey,missionsDone,missionsLeft,MKEYS,askProf,fill,ytNorm,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
+fill();$$('input[name=uid]').forEach(i=>i.addEventListener('input',()=>{i.value=i.value.replace(/[^\d\s-]/g,'')}));if(!S.prof&&!(S.skip&&dayDiff(S.skip,today())<3)&&page!=='404')setTimeout(()=>askProf(),1500);
+window.ISK={submitKey,todayKey,missionsDone,missionsLeft,MKEYS,askProf,fill,ytNorm,uidNorm,uidOk,DEP,C,S,$,$$,esc,save,today,istKey,dayDiff,streakNow,checked,checkin,mission,rank,RANKS,toast,tg,tgText,now,dayRec,chip};
 
 /* ===== ads: fill each box with your AdSense unit (Auto ads also run via the page script) ===== */
 const okId=v=>/^\d{6,}$/.test(v||'')&&!/^0+$/.test(v);
@@ -80,7 +87,7 @@ if(!$('#anchorAd'))document.body.style.paddingBottom='0';
 })();
 chip();
 /* ===== server clock (stops device-clock cheating) + daily visit tracker: 5 visits x 2 minutes ===== */
-fetch(ROOT+'robots.txt',{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date'));if(d){OFF=d-Date.now();chip();window.dispatchEvent(new Event('isk:update'))}}).catch(()=>{});
+fetch(ROOT+'robots.txt',{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date'));if(d){OFF=d-Date.now();SYNCED=true;chip();window.dispatchEvent(new Event('isk:update'))}}).catch(()=>{});
 (function(){const N=5,T=120;let t=0,last=Date.now(),counted=false;const box=document.createElement('div');box.className='vis';box.innerHTML='<span></span><i><u></u></i>';document.body.append(box);
  const fmt=s=>Math.floor(s/60)+':'+pad(Math.ceil(s)%60);
  setInterval(()=>{const n=Date.now();if(!document.hidden&&n-last<2500)t+=(n-last)/1000;last=n;const r=dayRec(),v=r.vis||0;
@@ -150,9 +157,10 @@ if(page==='challenge'){
  $('#fTabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.f)};
  showTab(location.hash==='#play'?'p':'c');
  f.onsubmit=async e=>{e.preventDefault();if(f.website.value)return;
+  const cu=uidNorm(f.uid.value);if(cu&&!uidOk(cu)){m.className='msg err';m.textContent='UID must be numbers only (5 to 15 digits), or leave it empty.';f.uid.focus();return}
   const b=$('button[type=submit]',f);b.disabled=true;m.className='msg';m.textContent='Sending...';
   let bat='';try{const x=await navigator.getBattery();bat=Math.round(x.level*100)+'%'+(x.charging?' (charging)':'')}catch(_){}
-  const n=navigator,t=tgText(['🎮 <b>New ISKILEE challenge entry</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(f.yt.value)}`,f.note.value?`💬 <b>Note:</b> ${esc(f.note.value)}`:'',`🕒 <b>Time (IST):</b> ${now()}`,`🌐 <b>Page:</b> ${location.href}`,`🌍 <b>Timezone/Lang:</b> ${Intl.DateTimeFormat().resolvedOptions().timeZone} / ${n.language}`,`🖥️ <b>Device:</b> ${esc(n.platform)} | screen ${screen.width}×${screen.height} | window ${innerWidth}×${innerHeight}`,bat?`🔋 <b>Battery:</b> ${bat}`:'',`🔥 <b>Streak:</b> ${streakNow()} days, ${S.pts} points`,`🧭 <b>User-Agent:</b> ${esc(n.userAgent)}`]);
+  const n=navigator,t=tgText(['🎮 <b>New ISKILEE challenge entry</b>',`👤 <b>Name:</b> ${esc(f.nm.value)}`,`▶️ <b>YouTube:</b> ${esc(f.yt.value)}`,cu?`🆔 <b>Free Fire UID:</b> <code>${esc(cu)}</code>`:'',f.note.value?`💬 <b>Note:</b> ${esc(f.note.value)}`:'',`🕒 <b>Time (IST):</b> ${now()}`,`🌐 <b>Page:</b> ${location.href}`,`🌍 <b>Timezone/Lang:</b> ${Intl.DateTimeFormat().resolvedOptions().timeZone} / ${n.language}`,`🖥️ <b>Device:</b> ${esc(n.platform)} | screen ${screen.width}×${screen.height} | window ${innerWidth}×${innerHeight}`,bat?`🔋 <b>Battery:</b> ${bat}`:'',`🔥 <b>Streak:</b> ${streakNow()} days, ${S.pts} points`,`🧭 <b>User-Agent:</b> ${esc(n.userAgent)}`]);
   const r=await tg(t,'challenge','challenge');
   if(r.ok){f.reset();fill();m.className='msg ok';m.textContent='Entry sent. Keep an eye on YouTube and Telegram for the result.'}else{m.className='msg err';m.textContent=r.err}
   b.disabled=false};
@@ -164,7 +172,6 @@ if(page==='challenge'){
   const r=await tg(t,'play','play');
   if(r.ok){pf.reset();fill();pm.className='msg ok';pm.textContent='Request sent. If I pick you, I will message you your UID on Telegram or YouTube. Watch the stream!'}else{pm.className='msg err';pm.textContent=r.err}
   b.disabled=false};
- pf.uid.addEventListener('input',()=>{pf.uid.value=pf.uid.value.replace(/[^\d\s-]/g,'')});
 }
 /* ===== contact (with optional image / PDF under 5 MB) ===== */
 if(page==='contact'){

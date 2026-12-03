@@ -28,15 +28,15 @@ window.CFG={
  daily:{
   /* What a 7-day streak earns. You decide, then keep your promise on stream. */
   perk:"Daily check-in unlocks only after you finish all missions. Reach a 7-day streak to unlock a secret gift code and the Apply for gift form. The streak restarts on day 8.",
-  giftCode:"LOVE_U_ISKILEE_BHAI_🥰🤣",
+  /* The gift code and the Today Key are now SECRET: they live in netlify/functions/secrets.js (not in this public file). */
   /* Today's custom room. Date is YYYY-MM-DD. It only shows on that day, so you never need to delete it. */
   room:{date:"",id:"",pass:"",note:"Room opens about 10 minutes before the stream."},
   /* Redeem codes. Add only codes you have checked yourself. c = code, d = date added (YYYY-MM-DD), n = what it gives.
      Codes added in the last 3 days are shown. Example (remove the slashes to use):
      {c:"YOURCODEHERE",d:"2026-12-01",n:"Reward name"}, */
   codes:[],
-  /* TODAY KEY (5 digits): say it on the 9-11:30 PM live stream. Change it every day. Leave "" to hide the Today Key mission. */
-  key:"64924"
+  /* Today Key mission ON/OFF. The 5-digit key itself is set in netlify/functions/secrets.js and checked on the server. Say it on the 9-11:30 PM live stream. */
+  keyOn:true
  },
 
  /* ---- Hall of Fame: paste the best streak cards you receive on Telegram ---- */

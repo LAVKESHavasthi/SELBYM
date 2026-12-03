@@ -5,7 +5,7 @@ TELEGRAM: unchanged. Uses your old Netlify variables TG_BOT_TOKEN, TG_CHAT_ID, O
   Challenge entries -> both bots. Contact, Hall of Fame -> activity bot (change in config.js: contactBots).
   Test: open /.netlify/functions/sendtelegram -> both should say true.
 
-DAILY WORK (2 minutes) - edit config.js:
+DAILY WORK (2 minutes) - edit config.js (and the Today Key in netlify/functions/secrets.js, see v11):
   daily.room  -> today's custom room (date YYYY-MM-DD, id, pass). Shows only on that date.
   daily.codes -> add ONLY codes you checked. Shown for 3 days after the date you add.
   announcement.text -> banner on every page (giveaway, special stream).
@@ -46,7 +46,7 @@ Gallery: 26 Free Fire HD images with source link on every picture, lightbox with
 After editing config.js or posts.js run: node build.js
 
 --- v9 CHANGES ---
-Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). Change it every day in config.js -> daily.key (leave "" to hide the mission). Today's key: 64924.
+Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). (v11: the key moved to netlify/functions/secrets.js, see the v11 notes below.)
    Saved streaks, points and coins are untouched (the mission only adds a new daily item; it is required for the check-in like the other missions).
 Gallery fix: pictures are now loaded through /.netlify/functions/download?i=1 (sends the right Referer), then directly, then a placeholder. Deploy with GitHub/Netlify CLI so the function goes live.
 
@@ -64,3 +64,16 @@ SAFE: saved data is untouched. Streak, points, coins, scores and the profile sti
    The Hall of Fame streak card also goes to the SECOND bot (it was not on your list). To move it, change hall:'order' to hall:'activity' in ROUTES.
    Test: open /.netlify/functions/sendtelegram -> first_bot_ready and second_bot_ready should say true.
 Deploy with GitHub/Netlify CLI so the function updates (drag and drop does not deploy functions). After editing config.js or posts.js run: node build.js
+
+--- v11 CHANGES (bug fixes) ---
+1. FIXED crash: after a 7-day streak the Daily Zone page stopped loading (quiz, codes, stream card, forms all dead). Now works.
+2. 7-DAY CYCLE: streak runs 1 to 7 only. Day 7 = gift code. On day 8 the streak shows 0 and the next check-in is Day 1 again, automatically (even if the gift form was never sent). "Best" is kept. After you send the gift form, the gift box disappears the next day.
+3. SECRET Today Key + gift code: they are no longer in the public config.js. Edit them in netlify/functions/secrets.js (key = exactly 5 digits) and deploy. The key is checked on the server (netlify/functions/daily.js). Optional: set Netlify env vars DAILY_KEY / GIFT_CODE instead (env wins).
+   Test: open /.netlify/functions/daily -> key_ready and gift_ready should say true. The Today Key mission needs this function deployed (GitHub/Netlify CLI, not drag-and-drop).
+   Wrong keys are slowed down: 15 wrong tries in 10 minutes = wait. netlify.toml now hides /netlify/* and README.txt from visitors.
+4. UID: optional Free Fire UID in the first-visit profile popup (also editable from Daily Zone > Profile). It auto-fills every UID box. UID boxes now exist in: Challenge entry (optional), Apply for play with me (required, as before), 7-day gift form (optional), Hall of Fame form (optional). Digits only, 5 to 15.
+5. Several tabs open: progress is synced between tabs, so one old tab can no longer overwrite missions or points done in another.
+6. Wrong phone clock: the "newest date seen" is only saved after the server clock is confirmed, so a phone set to a wrong future date can no longer lock a player's streak.
+7. A Daily Zone page left open past midnight (IST) reloads itself for the new day.
+8. Today Key mission counts as the 6th mission (quiz, guide, stream, 5 visits, one game, Today Key). Keep it off with keyOn:false in config.js -> daily.
+After editing config.js or posts.js run:  node build.js

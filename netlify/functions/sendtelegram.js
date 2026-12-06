@@ -1,14 +1,15 @@
-/* ISKILEE Telegram sender (v10). Uses the SAME Netlify environment variables as before:
-     TG_BOT_TOKEN + TG_CHAT_ID  -> FIRST bot  ("activity")
-     ORDER_BOT    + ORDER_ID    -> SECOND bot ("order")
+/* ISKILEE Telegram sender (v11). Uses the SAME Netlify environment variables as before:
+     TG_BOT_TOKEN + TG_CHAT_ID  -> FIRST bot  ("activity", the challenge bot)
+     ORDER_BOT    + ORDER_ID    -> SECOND bot ("order", your own Telegram)
    Each form type goes to exactly ONE bot. Nothing else is accepted:
-     FIRST  bot : challenge  (Challenge entry)
-                  play       (Apply for play with me)
-     SECOND bot : gift       (7th day streak gift code application)
-                  contact    (Contact details, with an optional image/PDF file)
-                  hall       (Hall of Fame streak card)  <- change to 'activity' below if you prefer
+     SECOND bot (yours) : contact  (Contact details, with an optional image/PDF file)
+                          gift     (7th day streak completed: gift application)
+     FIRST bot          : challenge (Challenge entry)
+                          play      (Apply for play with me)
+                          hall      (Hall of Fame submission)
+                          + the daily Today Key and 7th day gift code at 00:00 IST (sent by dailycodes.mjs)
    Change the table below to move a form to the other bot. */
-const ROUTES = { challenge: 'activity', play: 'activity', gift: 'order', contact: 'order', hall: 'order' };
+const ROUTES = { challenge: 'activity', play: 'activity', hall: 'activity', contact: 'order', gift: 'order' };
 const MAX_FILE = 5 * 1024 * 1024; /* the file must be LESS than 5 MB */
 
 /* tiny multipart/form-data parser (no packages needed) */

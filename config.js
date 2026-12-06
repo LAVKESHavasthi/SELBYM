@@ -14,9 +14,10 @@ window.CFG={
   {n:"Telegram",u:"https://t.me/iskilee",d:"Instant alerts and giveaways",e:"✈️"}],
 
  /* One Netlify function. WHICH Telegram bot gets WHICH form is set in netlify/functions/sendtelegram.js (ROUTES):
-      FIRST bot  (TG_BOT_TOKEN + TG_CHAT_ID): Challenge entry, Apply for play with me
-      SECOND bot (ORDER_BOT + ORDER_ID)     : 7th day streak gift code application, Contact details (+ optional file), Hall of Fame card */
+      FIRST bot  (TG_BOT_TOKEN + TG_CHAT_ID): Challenge entry, Apply for play with me, Hall of Fame submission, daily Today Key + 7th day gift code (00:00 IST)
+      SECOND bot (ORDER_BOT + ORDER_ID)     : Contact details (+ optional file), 7th day streak gift application */
  endpoint:"/.netlify/functions/sendtelegram",
+ daycodeEndpoint:"/.netlify/functions/daycode",
 
  /* ---- Daily live stream (India time, IST). Shown as a countdown bar on every page ---- */
  live:{start:"21:00",end:"23:30",title:"Free Fire live",url:"https://youtube.com/@iskilee"},
@@ -28,15 +29,18 @@ window.CFG={
  daily:{
   /* What a 7-day streak earns. You decide, then keep your promise on stream. */
   perk:"Daily check-in unlocks only after you finish all missions. Reach a 7-day streak to unlock a secret gift code and the Apply for gift form. The streak restarts on day 8.",
-  /* The gift code and the Today Key are now SECRET: they live in netlify/functions/secrets.js (not in this public file). */
+  /* "auto" = a new random code every day at 00:00 IST, sent to your FIRST Telegram bot (the challenge one). Or write your own fixed text here. */
+  giftCode:"auto",
   /* Today's custom room. Date is YYYY-MM-DD. It only shows on that day, so you never need to delete it. */
   room:{date:"",id:"",pass:"",note:"Room opens about 10 minutes before the stream."},
   /* Redeem codes. Add only codes you have checked yourself. c = code, d = date added (YYYY-MM-DD), n = what it gives.
      Codes added in the last 3 days are shown. Example (remove the slashes to use):
      {c:"YOURCODEHERE",d:"2026-12-01",n:"Reward name"}, */
   codes:[],
-  /* Today Key mission ON/OFF. The 5-digit key itself is set in netlify/functions/secrets.js and checked on the server. Say it on the 9-11:30 PM live stream. */
-  keyOn:true
+  /* TODAY KEY (5 digits): say it on the 9-11:30 PM live stream.
+     "auto" = a new random key every day at 00:00 IST, sent to your FIRST Telegram bot (the challenge one). Nothing to edit daily.
+     "" = hide the Today Key mission. A 5-digit number = old manual mode (then you must change it by hand every day). */
+  key:"auto"
  },
 
  /* ---- Hall of Fame: paste the best streak cards you receive on Telegram ---- */

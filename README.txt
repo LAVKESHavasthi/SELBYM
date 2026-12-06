@@ -1,11 +1,11 @@
-ISKILEE website v6 - setup
+ISKILEE website v11 - setup (see the v11 section at the bottom first)
 
 DEPLOY: same as before (GitHub -> Netlify, or "netlify deploy --prod"). Plain drag-and-drop does not deploy the Telegram function.
 TELEGRAM: unchanged. Uses your old Netlify variables TG_BOT_TOKEN, TG_CHAT_ID, ORDER_BOT, ORDER_ID.
   Challenge entries -> both bots. Contact, Hall of Fame -> activity bot (change in config.js: contactBots).
   Test: open /.netlify/functions/sendtelegram -> both should say true.
 
-DAILY WORK (2 minutes) - edit config.js (and the Today Key in netlify/functions/secrets.js, see v11):
+DAILY WORK (2 minutes) - edit config.js:
   daily.room  -> today's custom room (date YYYY-MM-DD, id, pass). Shows only on that date.
   daily.codes -> add ONLY codes you checked. Shown for 3 days after the date you add.
   announcement.text -> banner on every page (giveaway, special stream).
@@ -46,7 +46,7 @@ Gallery: 26 Free Fire HD images with source link on every picture, lightbox with
 After editing config.js or posts.js run: node build.js
 
 --- v9 CHANGES ---
-Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). (v11: the key moved to netlify/functions/secrets.js, see the v11 notes below.)
+Today Key mission (Daily Zone): users enter a 5-digit key said on the 9-11:30 PM live stream (+10 points). Change it every day in config.js -> daily.key (leave "" to hide the mission). Today's key: 64924.
    Saved streaks, points and coins are untouched (the mission only adds a new daily item; it is required for the check-in like the other missions).
 Gallery fix: pictures are now loaded through /.netlify/functions/download?i=1 (sends the right Referer), then directly, then a placeholder. Deploy with GitHub/Netlify CLI so the function goes live.
 
@@ -65,15 +65,27 @@ SAFE: saved data is untouched. Streak, points, coins, scores and the profile sti
    Test: open /.netlify/functions/sendtelegram -> first_bot_ready and second_bot_ready should say true.
 Deploy with GitHub/Netlify CLI so the function updates (drag and drop does not deploy functions). After editing config.js or posts.js run: node build.js
 
---- v11 CHANGES (bug fixes) ---
-1. FIXED crash: after a 7-day streak the Daily Zone page stopped loading (quiz, codes, stream card, forms all dead). Now works.
-2. 7-DAY CYCLE: streak runs 1 to 7 only. Day 7 = gift code. On day 8 the streak shows 0 and the next check-in is Day 1 again, automatically (even if the gift form was never sent). "Best" is kept. After you send the gift form, the gift box disappears the next day.
-3. SECRET Today Key + gift code: they are no longer in the public config.js. Edit them in netlify/functions/secrets.js (key = exactly 5 digits) and deploy. The key is checked on the server (netlify/functions/daily.js). Optional: set Netlify env vars DAILY_KEY / GIFT_CODE instead (env wins).
-   Test: open /.netlify/functions/daily -> key_ready and gift_ready should say true. The Today Key mission needs this function deployed (GitHub/Netlify CLI, not drag-and-drop).
-   Wrong keys are slowed down: 15 wrong tries in 10 minutes = wait. netlify.toml now hides /netlify/* and README.txt from visitors.
-4. UID: optional Free Fire UID in the first-visit profile popup (also editable from Daily Zone > Profile). It auto-fills every UID box. UID boxes now exist in: Challenge entry (optional), Apply for play with me (required, as before), 7-day gift form (optional), Hall of Fame form (optional). Digits only, 5 to 15.
-5. Several tabs open: progress is synced between tabs, so one old tab can no longer overwrite missions or points done in another.
-6. Wrong phone clock: the "newest date seen" is only saved after the server clock is confirmed, so a phone set to a wrong future date can no longer lock a player's streak.
-7. A Daily Zone page left open past midnight (IST) reloads itself for the new day.
-8. Today Key mission counts as the 6th mission (quiz, guide, stream, 5 visits, one game, Today Key). Keep it off with keyOn:false in config.js -> daily.
-After editing config.js or posts.js run:  node build.js
+--- v11 CHANGES (this version replaces the manual Today Key / gift code / routing notes above) ---
+SAFE: streak, points, coins, scores and profile still use the same browser key (isk_v7) and the same save format. Nothing was renamed or reset.
+  (Tested: a saved 3-day streak, 420 points, 77 coins and best 5 were identical after the update.)
+
+1. DAILY QUIZ: 136 questions (32 old + 104 new: gaming terms, streaming, phone and internet safety, general knowledge, India/Rajasthan). One question per IST day, picked automatically.
+   Every question is used once before any repeats, then the order reshuffles. Add more at the end of quiz-data.js any time.
+2. BLOG: 35 new guides, 44 in total (new ones are first in posts.js). After editing posts.js run: node build.js
+3. TODAY KEY is now automatic (config.js: daily.key = "auto"):
+   - A new random 5-digit key every day at 00:00 India time. Players' keys are checked by the server (netlify/functions/daycode.mjs); the key is NOT inside any website file.
+   - At 00:00 IST the new key is sent to your FIRST Telegram bot (the challenge one) by netlify/functions/dailycodes.mjs (cron 30 18 * * * = 00:00 IST).
+   - Wrong-key limit: 12 wrong tries per 10 minutes per IP.
+   - Want the old manual mode? Put a 5-digit number in daily.key. Want to hide the mission? Put "".
+4. 7TH DAY GIFT CODE is automatic too (daily.giftCode = "auto"): new random code like ISK-7KQ4-M9XD every day at 00:00 IST, sent in the same Telegram message as the key.
+   A player sees the code of the day they reached day 7, so it still matches your message if they apply 1 or 2 days later. The gift application shows "(code of DATE)".
+5. TELEGRAM ROUTING (ROUTES at the top of netlify/functions/sendtelegram.js):
+   YOUR OWN telegram (SECOND bot, ORDER_BOT + ORDER_ID): Contact (+ file) and 7th day streak gift application ONLY.
+   OTHER telegram (FIRST bot, TG_BOT_TOKEN + TG_CHAT_ID): Challenge entry, Play with me, Hall of Fame submission, daily Today Key + gift code.
+
+NETLIFY SETUP (once):
+   Deploy with GitHub or Netlify CLI (drag and drop does not deploy functions or the 00:00 schedule).
+   Existing variables stay: TG_BOT_TOKEN, TG_CHAT_ID, ORDER_BOT, ORDER_ID.
+   Add (recommended): CODE_SECRET = any long random text. If you skip it, the secret is made from your two bot tokens. Changing it changes all future codes.
+   Add (optional): ADMIN_PASS = a long password. Then open  /.netlify/functions/daycode?admin=YOURPASS&send=1  to see today's codes and re-send them to the first bot (good for a first test, or if you missed the midnight message).
+   Check: Netlify > Functions > dailycodes should show the schedule. Scheduled functions run only on the production deploy.

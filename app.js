@@ -229,7 +229,7 @@ if(page==='spin'){
    if(p<1)requestAnimationFrame(step);else{busy=false;ui();$('p',dlg).textContent=title;$('#wn').textContent=list[w];dlg.showModal();boom()}})(t0)};
  dlg.onclick=e=>{if(e.target===dlg||e.target.tagName==='BUTTON')dlg.close()};
  const MD={chance:['Spins you get',['1','2','3','4']],rupee:['You win',[...Array(10).keys()].map(i=>'₹'+i)],dia:['Diamonds won',[0,5,10,15,20].map(v=>v+' 💎')],squad:['Your squad',null],duo:['Your duo',null]};
- const combo=k=>{const N=Math.max(k+1,Math.min(12,+$('#sqN').value||8)),seen=new Set();let tr=0;while(seen.size<9&&tr++<300){const a=[];while(a.length<k){const v=1+Math.floor(rnd(N));if(!a.includes(v))a.push(v)}seen.add(a.sort((p,q)=>p-q).join(','))}return[...seen]};
+ const combo=k=>{const N=Math.max(k+1,Math.min(20,+$('#sqN').value||8)),seen=new Set();let tr=0;while(seen.size<9&&tr++<300){const a=[];while(a.length<k){const v=1+Math.floor(rnd(N));if(!a.includes(v))a.push(v)}seen.add(a.sort((p,q)=>p-q).join(','))}return[...seen]};
  function setMode(m){if(busy)return;mode=m;$$('#sTabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(m==='players'){list=players;title='The winner is'}else{const d=MD[m];title=d[0];list=d[1]||combo(m==='squad'?4:2)}ui()}
  $('#sTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};$('#regen').onclick=()=>setMode(mode);$('#sqN').onchange=()=>setMode(mode);
  ui();

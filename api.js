@@ -5,7 +5,8 @@ const tok={key:'isk_token',get(){return localStorage.getItem(this.key)},set(t){t
 async function api(route,body,params={}){
  const u=new URL(CFG.API);u.search=new URLSearchParams({r:route,...params});
  const h={};if(tok.get())h.Authorization='Bearer '+tok.get();if(body)h['Content-Type']='application/json';
- const res=await fetch(u,{method:body?'POST':'GET',headers:h,body:body&&JSON.stringify(body)});
+ document.body.classList.add('busy');
+ const res=await fetch(u,{method:body?'POST':'GET',headers:h,body:body&&JSON.stringify(body)}).finally(()=>document.body.classList.remove('busy'));
  const j=await res.json().catch(()=>({error:'Server not reachable'}));
  if(!res.ok){if(res.status===401&&tok.get()&&route!=='login')tok.set(null);throw Error(j.error||'Request failed')}
  return j}
